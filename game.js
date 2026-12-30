@@ -70,6 +70,7 @@ let g,
   mode = "home",
   last = 0;
 const tracks = Array.from({ length: 6 + floorSongs.length }, (_, i) => {
+  if (i === 2 || i === 4) return new DuelTrack(i);
   const a = new Audio();
   a.preload = i >= 6 ? "none" : "auto";
   a.src = asset((i >= 6 ? "floor" + (i - 6) : i) + ".mp3");
@@ -346,7 +347,7 @@ function settings() {
             ) +
             (mode != "home" ? btn("Menu", "closePop();home()", "red") : ""),
         ) +
-        "<small>v0.3.7 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
+        "<small>v0.3.8 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
     ),
   );
 }
@@ -451,6 +452,7 @@ function render() {
     renderer.domElement.hidden = mode != "walk";
     renderer.last = 0;
   }
+  warmDuel();
   music(
     mode == "battle" || mode == "meal"
       ? g.boss
@@ -531,7 +533,7 @@ const names = [
 const cards = [
   ["Corte", 1, "6 de dano", 6],
   ["Pancada", 2, "10 • excesso vira guarda", 10],
-  ["Aparar", 1, "+5 guarda"],
+  ["Aparar", 1, "5 guarda e +1 carga"],
   ["Espetinho", 1, "3 × 2 de dano", 6, 3],
   ["Preparo", 0, "Compre 2 e descarte 1"],
   ["Filetar", 1, "Escolha 4 ou 5", 4],
@@ -553,6 +555,11 @@ const cards = [
   ["Limão", 1, "4 dano • ½ ataque por 2 turnos", 4],
   ["Panelada", 2, "6 dano • pula 1 ação do alvo", 6],
   ["Cebola", 1, "5 dano • silêncio por 2 turnos", 5],
+  ["Polimento", 0, "Recupere 2 cargas"],
+  ["Tampa", 1, "7 guarda e +1 carga"],
+  ["Devolução", 1, "Dobre o próximo contra-ataque"],
+  ["Reserva", 0, "1 aparo sem carga • uso único"],
+  ["Improviso", 1, "5 guarda e +1 carga • temporária"],
 ];
 const samples = [],
   hurtSprites = [],
@@ -582,14 +589,14 @@ function cue(i, strength = 1, rate = 1) {
 }
 function card(i, a, c = "", dis = false) {
   const [name, cost, desc] = cards[i];
-  const kind = [2, 6, 7, 17].includes(i)
+  const kind = [2, 6, 7, 17, 24, 25, 27, 28].includes(i)
     ? "guard"
     : cards[i][3]
       ? "attack"
       : "magic";
   return btn(
     '<span class="face"><span class="portrait">' +
-      pic("c" + i, "") +
+      pic("c" + (i === 28 ? 2 : i), "") +
       "</span><b>" +
       cost +
       "</b><strong>" +
@@ -743,6 +750,7 @@ function meet(list, first = false) {
       for (const pose of ["hurt", "strike"])
         new Image().src = asset(pose + id + ".webp");
   cleanse();
+  resetPan();
   g.first = first;
   g.guard = 0;
   g.costs = [];
@@ -799,11 +807,17 @@ function turn(n = 0) {
   }
   if (hasEffect(g, "shock")) g.energy--;
   draw(5 + n);
+  panTurn();
   releaseCards();
+  emergencyGuard();
   g.notice =
-    (meal && [4, 5].includes(meal.i)
+    (meal && [4, 5, 10].includes(meal.i)
       ? meal.v >= g.turn
-        ? (meal.i === 4 ? "+1 carta" : "+1 energia") +
+        ? (meal.i === 4
+            ? "+1 carta"
+            : meal.i === 10
+              ? "Recarga dupla"
+              : "+1 energia") +
           " • " +
           (meal.v - g.turn + 1) +
           (meal.v === g.turn ? " turno restante" : " turnos restantes")
@@ -958,6 +972,7 @@ function battle() {
   return (
     rivals(i, target) +
     ailmentArt(g) +
+    panMeter() +
     '<div class="tag msg">' +
     (g.discard
       ? "Escolha uma carta para descartar"
@@ -1021,7 +1036,8 @@ function pick(j) {
   handSlot = j;
   let i = g.hand[j];
   if (g.discard) {
-    g.bin.push(removeHeld(j));
+    const discarded = removeHeld(j);
+    if (discarded !== 28) g.bin.push(discarded);
     g.discard = false;
     go("battle");
     return;
@@ -1051,14 +1067,15 @@ function hit(j) {
     e = g.en[j];
   if (cards[i][3] && !e) return;
   if (!g.costs.includes(cards[i][1])) g.costs.push(cards[i][1]);
-  if ([2, 6, 17].includes(i)) {
+  panCard(i);
+  if (guardCards.includes(i)) {
     g.defenses++;
     g.guard += g.guardBonus || 0;
   }
   if (cards[i][3]) for (const foe of g.en) if (foe.id === 13) foe.shield = 0;
   g.energy -= cards[i][1];
   removeHeld(sel);
-  if (![4, 13, 14].includes(i)) g.bin.push(i);
+  if (![4, 13, 14, 27, 28].includes(i)) g.bin.push(i);
   sel = -1;
   if (i == 4) {
     draw(2);
@@ -1157,7 +1174,7 @@ function win() {
   g.bag.push(...g.drops);
   g.gold += 5;
   if (g.boss) return afterFight();
-  g.offers = shuffle(cards.map((_, i) => i).slice(5)).slice(0, 3);
+  g.offers = shuffle(cards.map((_, i) => i).slice(5, 28)).slice(0, 3);
   sound(540, 0.5, 1050);
   go("loot");
 }
@@ -1455,7 +1472,7 @@ async function endTurn(force = false) {
   const loss = initialHp - g.hp;
   g.en = g.en.filter((e) => e.hp > 0);
   g.guard = 0;
-  g.bin.push(...g.hand.splice(0));
+  g.bin.push(...g.hand.splice(0).filter((i) => i !== 28));
   g.turn++;
   if (g.hp) crewReturn();
   g.costs = [];
@@ -1931,7 +1948,24 @@ const specials = [
 specials.forEach(([key, name, kind], j) =>
   recipes.push([name, key, 26 + j, recipes[kind][3], recipes[kind][4]]),
 );
-const mealKind = (id) => specials[id - 8]?.[2] ?? id;
+// Keep existing recipes, art and inventory IDs stable.
+recipes[11] = ["Bisque de pinças", "11", 29, [1, 1, 1], "carga máxima na luta"];
+recipes[14] = [
+  "Talharim de pinça",
+  "15",
+  32,
+  [10, 18, 25],
+  "ms para o aparo perfeito",
+];
+recipes[20] = [
+  "Dueto de cogumelos",
+  "44",
+  38,
+  [3, 4, 5],
+  "turnos de recuperação dupla",
+];
+const mealKind = (id) =>
+  ({ 11: 8, 14: 9, 20: 10 })[id] ?? specials[id - 8]?.[2] ?? id;
 function desc([i, q]) {
   let [n, , f, a, d] = recipes[i];
   return (
@@ -1949,7 +1983,7 @@ function meal() {
   const hint = g.boss
     ? g.crew
       ? "Derrube o chefe e os ajudantes caem juntos. Sozinhos, voltam após 2 rodadas."
-      : "Apare os arremessos. Use Guarda contra pressão."
+      : "Azul bloqueia. Dourado permite devolver. Cada aparo gasta carga."
     : g.en.some((e) => e.id === 3)
       ? "Acerte o pato duas vezes para aliviar a pressão."
       : g.meals.length
@@ -2320,7 +2354,8 @@ function dish() {
   );
 }
 const combatGuide =
-  "<h2>Efeitos de combate</h2><p>Cartas só aplicam efeitos se tirarem PV. Apare ou bloqueie todo o dano para evitar o efeito. Canja e Salada limpam os efeitos ativos. A energia já perdida não volta.</p><p>Veneno tira 3 PV do alvo por 3 turnos ou 2 PV da Nica por 2 turnos, após agir. Ignora guarda. Reaplicar renova a duração.</p><p>Paralisia reduz pela metade cada golpe por 2 turnos, arredondando para cima. Nica perde 1 energia por 1 turno.</p><p>Atordoamento cancela uma ação. O alvo resiste nas duas rodadas seguintes. Na Nica, trava um ataque por 1 turno.</p><p>Silêncio impede guarda, apoio e efeitos negativos por 2 turnos. Na Nica, trava cartas sem dano por 1 turno, exceto Canja e Salada. Sempre sobra uma opção se houver carta jogável.</p>";
+  panGuide +
+  "<h2>Efeitos de combate</h2><p>Cartas só aplicam efeitos se tirarem PV. Fora da magia, apare ou bloqueie todo o dano para evitar o efeito. Canja e Salada limpam os efeitos ativos. A energia já perdida não volta.</p><p>Veneno tira 3 PV do alvo por 3 turnos ou 2 PV da Nica por 2 turnos, após agir. Ignora guarda. Reaplicar renova a duração.</p><p>Paralisia reduz pela metade cada golpe por 2 turnos, arredondando para cima. Nica perde 1 energia por 1 turno.</p><p>Atordoamento cancela uma ação. O alvo resiste nas duas rodadas seguintes. Na Nica, trava um ataque por 1 turno.</p><p>Silêncio impede guarda, apoio e efeitos negativos por 2 turnos. Na Nica, trava cartas sem dano por 1 turno, exceto Canja e Salada. Sempre sobra uma opção se houver carta jogável.</p>";
 function book() {
   if (locked || moving) return;
   pop(

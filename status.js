@@ -54,7 +54,7 @@ function tell(e) {
       : "⚔ " + hits + " × " + intent(e) / hits + " · Aparar";
   }
   return (
-    label +
+    telegraph(e, label) +
     (k
       ? '<span class="riskFx" style="--tone:' +
         ailments[k][1] +
@@ -248,8 +248,32 @@ async function statusTurn(e, j, d, foes) {
   const k = threat(e),
     before = g.hp,
     state = g;
+  const profile = incomingProfile(e);
+  e.magicLeak = false;
   await enemyAction(e, j, d, foes);
-  if (state !== g || !k || !g.hp || before === g.hp) return;
+  const leak = e.magicLeak;
+  delete e.magicLeak;
+  if (
+    state === g &&
+    g.hp &&
+    before > g.hp &&
+    ["acid", "bind", "freeze"].includes(profile.kind)
+  ) {
+    g.panPenalty = g.turn + 1;
+    g.panReason = { acid: "Corrosão", bind: "Enroscou", freeze: "Congelou" }[
+      profile.kind
+    ];
+    labelAt(
+      24,
+      38,
+      g.panReason.toUpperCase() + "!",
+      "−1 de capacidade na próxima rodada",
+      false,
+      1300,
+    );
+    await beat(480);
+  }
+  if (state !== g || !k || !g.hp || (before === g.hp && !leak)) return;
   afflict(g, k);
   nicaImpact(k);
   const [name, color, hint] = ailments[k];
@@ -294,8 +318,7 @@ function syncHearing() {
     let bus = battleAudio.get(id);
     if (!bus && muted && cur === id && ac) {
       const track = tracks[id];
-      if (location.protocol === "file:" && !track.src.startsWith("blob:"))
-        continue;
+      if (!track.output) continue;
       try {
         const filter = ac.createBiquadFilter(),
           gain = ac.createGain();
@@ -303,7 +326,8 @@ function syncHearing() {
         filter.frequency.value = Math.min(21000, ac.sampleRate * 0.49);
         filter.Q.value = -3;
         filter.connect(gain).connect(ac.destination);
-        const source = ac.createMediaElementSource(track);
+        const source = track.output;
+        source.disconnect(ac.destination);
         source.connect(filter);
         bus = { source, filter, gain, active: false };
         battleAudio.set(id, bus);

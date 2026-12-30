@@ -134,7 +134,8 @@ function defend(now = performance.now()) {
   if (delta >= -300 && delta <= 0) {
     if (lesson && !judge(delta, opt.assist)) return;
     s.attempt = delta;
-    s.ok = judge(delta, opt.assist);
+    s.ok = !s.exhausted && judge(delta, opt.assist);
+    s.perfect = s.ok && (lesson || delta >= -perfectWindow());
     if (s.ok) {
       s.contact = Math.min(1, Math.max(0, 1 + delta / Math.min(s.span, 690)));
       liftPan();
@@ -148,6 +149,7 @@ function freeze(v) {
     activeShot.signaled = false;
     activeShot.attempt = null;
     activeShot.ok = false;
+    activeShot.perfect = false;
   }
   const b = $("#pan");
   if (b) b.textContent = v ? "Pausado" : "Aparar";
@@ -155,7 +157,7 @@ function freeze(v) {
 document.addEventListener("visibilitychange", () => {
   if (activeShot) freeze(document.hidden);
 });
-function launch(im, id, span, n, total) {
+function launch(im, id, span, n, total, profile = null) {
   return new Promise((resolve) => {
     const [x, y] = point(im),
       node = document.createElement("div");
@@ -173,6 +175,7 @@ function launch(im, id, span, n, total) {
         resolve(false);
       },
       span,
+      exhausted: profile && !panReady(profile.cost),
       start: performance.now(),
       speed: lesson ? 1.65 : opt.slow ? 1.45 : 1,
     });
@@ -185,8 +188,8 @@ function launch(im, id, span, n, total) {
       if (activeShot !== s) return node.remove();
       if (freezeDefense || document.hidden)
         return requestAnimationFrame(animate);
-      if (lesson && !s.ok && t - s.start > (span - 70) * s.speed)
-        s.start = t - (span - 70) * s.speed;
+      if (lesson && !s.ok && t - s.start > (span - 35) * s.speed)
+        s.start = t - (span - 35) * s.speed;
       const elapsed = (t - s.start) / s.speed,
         left = span - elapsed,
         f = Math.max(0, Math.min(1, 1 - left / Math.min(span, 690)));
@@ -213,7 +216,7 @@ function launch(im, id, span, n, total) {
         "deg)";
       obj.style.visibility = f ? "visible" : "hidden";
       if (left <= 300 && !s.signaled) {
-        sound(850, 0.1, 1100);
+        if (!s.exhausted) sound(850, 0.1, 1100);
         s.signaled = true;
       }
       b.className =
@@ -225,20 +228,30 @@ function launch(im, id, span, n, total) {
         100 * (1 - windowMs / Math.min(span, 690)) + "%",
       );
       obj.classList.toggle("glint", left <= windowMs);
-      b.textContent =
-        s.attempt != null
+      const gold = left <= perfectWindow() && left >= 0;
+      b.classList.toggle("perfect", gold && !s.exhausted);
+      b.classList.toggle("dry", !!s.exhausted);
+      b.textContent = s.exhausted
+        ? profile.cost === 2
+          ? "Precisa de 2"
+          : "Sem carga"
+        : s.attempt != null
           ? s.ok
-            ? "TIN!"
+            ? s.perfect
+              ? "CLANG!"
+              : "TIN!"
             : "Cedo!"
-          : b.className === "now"
-            ? "Agora!"
-            : total > 1
-              ? "Aparar " + (n + 1) + "/" + total
-              : "Aparar";
+          : gold
+            ? "Perfeito!"
+            : b.classList.contains("now")
+              ? "Agora!"
+              : total > 1
+                ? "Aparar " + (n + 1) + "/" + total
+                : "Aparar";
       if (left > 0) return requestAnimationFrame(animate);
       activeShot = null;
       node.remove();
-      resolve(s.ok === true);
+      resolve(s.ok ? (s.perfect ? 2 : 1) : 0);
     }
     requestAnimationFrame(animate);
   });
@@ -249,6 +262,9 @@ async function volley(e, j, d, foe, im, msg) {
     (e.id >= 6 && e.id < 18) || e.id >= 24
       ? pattern(e)
       : { times: e.id === 0 ? [1050, 1700, 2540] : [1150] };
+  const profile = incomingProfile(e);
+  if (profile.kind === "area") p.area = true;
+  let perfect = false;
   const beats = p.area ? [1000] : p.times,
     count = beats.length;
   let chain = !p.area,
@@ -261,18 +277,31 @@ async function volley(e, j, d, foe, im, msg) {
       msg.textContent = "Pressão ambiental • Guarda automática";
       await beat(900);
     } else
-      ok = await launch(im, e.id, beats[n] - (beats[n - 1] || 0), n, count);
+      ok = await launch(
+        im,
+        e.id,
+        beats[n] - (beats[n - 1] || 0),
+        n,
+        count,
+        profile,
+      );
     if (turnState !== g) return;
     if (ok) {
+      const gold = ok === 2;
+      if (!lesson) usePan(profile.cost);
+      if (gold) perfect = true;
+      else if (profile.kind === "magic" && power > g.guard + g.crust + g.reduce)
+        e.magicLeak = true;
       g.parries++;
       flare(32, 57, "parry");
-      cue(3, 1, 1.25);
+      cue(3, 1, gold ? 1.37 : 1);
+      if (gold) flare(32, 57, "heavy");
       labelAt(
         33,
         57,
-        "TIN!",
-        n + 1 + "/" + count + " • Aparou",
-        true,
+        gold ? "CLANG!" : "TIN!",
+        n + 1 + "/" + count + (gold ? " • Perfeito!" : " • Aparou"),
+        !gold,
         n + 1 < count ? 440 : 740,
       );
     } else {
@@ -288,9 +317,10 @@ async function volley(e, j, d, foe, im, msg) {
     }
     if (!g.hp || e.hp <= 0) break;
   }
-  if (chain && g.hp && e.hp > 0) {
+  if (chain && e.id === 9) e.vent = true;
+  if (chain && perfect && g.hp && e.hp > 0) {
     g.returns++;
-    if (e.id === 9) e.vent = true;
+
     let [x, y] = point(im),
       token = transient("missile", pic(ingredientArt(lootType(e.id)), ""), 370);
     token.animate(
@@ -308,6 +338,11 @@ async function volley(e, j, d, foe, im, msg) {
     await beat(370);
     if (turnState !== g) return;
     let force = Math.min(5, 2 + count) + (g.dining?.i === 3 ? g.dining.v : 0);
+    if (g.doubleReturn) {
+      force *= 2;
+      g.doubleReturn = false;
+      panRefresh();
+    }
     let hit = Math.max(0, force - e.shield);
     e.shield = Math.max(0, e.shield - force);
     flare(x, y, "heavy");
@@ -334,17 +369,18 @@ async function volley(e, j, d, foe, im, msg) {
   }
   foe.querySelector(".name").innerHTML =
     eLabel({ ...e, hp: Math.max(0, e.hp) }) + bar(Math.max(0, e.hp), e.max);
-  msg.textContent = chain
-    ? "Contra-ataque grátis!"
-    : sum
-      ? "−" + sum + " PV"
-      : "Defendido!";
+  msg.textContent =
+    chain && perfect
+      ? "Contra-ataque grátis!"
+      : sum
+        ? "−" + sum + " PV"
+        : "Defendido!";
 }
 function trainingUI() {
   return (
     '<div class="fill col training">' +
     pic("a0", "coach") +
-    '<div class="tag">No brilho dourado, aperte A, Espaço ou toque.</div>' +
+    '<div class="tag">Azul bloqueia • dourado é perfeito. Aperte A, Espaço ou toque.</div>' +
     row(
       btn("Treinar aparo", "practiceParry(1)", "gold") +
         btn("Dupla", "practiceParry(2)") +
@@ -364,14 +400,18 @@ function leavePractice() {
 async function practiceParry(count) {
   if (locked) return;
   locked = ui.inert = true;
-  let hits = 0;
-  for (let i = 0; i < count; i++)
-    if (await launch($(".coach"), 0, i ? 820 : 1450, i, count)) hits++;
+  let hits = 0,
+    golds = 0;
+  for (let i = 0; i < count; i++) {
+    const result = await launch($(".coach"), 0, i ? 820 : 1450, i, count);
+    if (result) hits++;
+    if (result === 2) golds++;
+  }
   ui.inert = locked = false;
   cue(hits === count ? 3 : 2);
   $(".training .tag").textContent =
-    hits === count
-      ? "TIN! Alhozé — Era a parte que enrolava!"
+    hits === count && golds
+      ? "CLANG! Sequência completa com aparo perfeito!"
       : hits + "/" + count + " • Nica — Bom, já veio descascado.";
   focusAt(hits === count ? 3 : 0);
 }

@@ -140,19 +140,19 @@ const lessons = [
   [
     "Guarda",
     lessonAction("pick(1)"),
-    "Use Aparar. Esta carta dá cinco de guarda. Já o aparo no tempo certo é grátis!",
+    "Aparar dá cinco de guarda e recarrega a frigideira. Cada projétil aparado gasta uma carga.",
   ],
   [
     "Aparo",
     lessonAction("endTurn()"),
-    "Encerre o turno. Quando brilhar Agora!, toque em Aparar ou aperte A ou Espaço.",
+    "A cada rodada volta uma carga. Encerre o turno e apare com A, Espaço ou um toque quando brilhar.",
     "",
     "launch",
   ],
   [
     "Aparo",
     "#pan",
-    "Olho na faixa dourada! Aqui o tempo espera por você. Na luta de verdade, seja rápido.",
+    "Azul bloqueia. Dourado é perfeito e permite devolver o golpe. Aqui o tempo espera por você.",
     "",
     "parry",
   ],

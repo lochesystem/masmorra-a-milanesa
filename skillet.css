@@ -1,0 +1,126 @@
+.panGauge {
+  position: absolute;
+  z-index: 6;
+  left: 1.7cqh;
+  bottom: 28cqh;
+  display: grid;
+  gap: 0.6cqh;
+  padding: 0.65cqh 1.1cqh;
+  background: #251425f5;
+  border: 0.32cqh solid #e3aa5b;
+  box-shadow: 0 0.55cqh 0.25cqh #200f26b0;
+  border-radius: 1.3cqh;
+  color: #fff1c7;
+  font-size: 2.5cqh;
+  line-height: 1.1;
+  text-align: center;
+  pointer-events: none;
+}
+.panGauge div {
+  display: flex;
+  gap: 0.6cqh;
+}
+.panGauge i {
+  flex: 1;
+  height: 1.45cqh;
+  border: 0.17cqh solid #714846;
+  border-radius: 0.45cqh;
+  background: #493243;
+}
+.panGauge i.filled {
+  background: linear-gradient(#fffad4, #ffbd33 80%);
+  border-color: #e5a043;
+  box-shadow: 0 0 0.75cqh #f99e3f66;
+}
+.panGauge b {
+  color: #ffd080;
+  font-size: 2.1cqh;
+}
+.panGauge.warm,
+.panGauge.empty {
+  color: #ffbf86;
+  border-color: #ff6d48;
+}
+#stage[data-ink] #ui:has(.panGauge.empty) .buckler {
+  filter: sepia(0.68) saturate(3) hue-rotate(-35deg)
+    drop-shadow(0 0 1.6cqh #ff5020);
+}
+#ui:has(.panGauge.warm) .buckler {
+  filter: drop-shadow(0 0 1.25cqh #fc8635);
+}
+.panGauge.empty:after,
+.panGauge.empty:before {
+  content: "";
+  position: absolute;
+  left: 23%;
+  bottom: 95%;
+  width: 5cqh;
+  height: 8cqh;
+  background: radial-gradient(ellipse, #efd6ab9c, transparent 70%);
+  animation: panSteam 1.6s ease-out infinite;
+}
+.panGauge.empty:after {
+  left: 55%;
+  animation-delay: -0.82s;
+}
+@keyframes panSteam {
+  0% {
+    opacity: 0;
+    scale: 0.45;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    translate: 2cqh -8cqh;
+    scale: 1.65;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panGauge.empty:after,
+  .panGauge.empty:before {
+    animation: none;
+  }
+}
+#pan.now {
+  background: #80e4ff;
+  color: #11384d;
+  border-color: #e4ffff;
+}
+#pan.perfect {
+  background: #ffdb5e;
+  color: #432019;
+  border-color: #fff6af;
+  box-shadow: 0 0 2cqh #ffb529;
+}
+#pan.dry {
+  background: #581e27;
+  color: white;
+  border-color: #ff926d;
+  font-size: 2.35cqh;
+}
+#pan.dry:after {
+  background: #a33a40;
+}
+.panWarn {
+  display: inline-block;
+  font-size: 2.5cqh;
+  line-height: 1.25;
+  border-radius: 1.1cqh;
+  padding: 0 0.9cqh;
+  color: #ffce5a;
+  background: #492123;
+}
+.panWarn.area {
+  background: #912729;
+  color: #ffefca;
+}
+.panWarn.magic {
+  background: #562663;
+  color: #ffddff;
+}
+.panWarn.acid {
+  background: #285f33;
+  color: #d7ff99;
+}
