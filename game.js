@@ -43,7 +43,8 @@ const $ = (s) => document.querySelector(s),
   opt = JSON.parse(
     localStorage.milOpt || '{"music":55,"sfx":60,"slow":false,"auto":false}',
   ),
-  key = "milanesa1";
+  campaignKey = "milanesa.campaign.v2";
+let key = campaignKey;
 let g,
   cur = -1,
   ac,
@@ -158,6 +159,9 @@ function hud() {
       ? "Guarda " + g.guard + (g.crust ? " • Crosta " + g.crust : "")
       : "$ " + g.gold + " · " + g.meals.length + "/3 pratos") +
     "</span><div class=end></div>" +
+    (mode === "walk"
+      ? btn("Treinar", "g.rehearse=mode;go('training')", "dark")
+      : "") +
     btn("Caderno", "book()", "dark") +
     gear() +
     "</div>"
@@ -214,6 +218,7 @@ function embers() {
   );
 }
 function home() {
+  key = campaignKey;
   if (mode === "cooking") samples[4].pause();
   mode = "home";
   mini = moving = null;
@@ -231,6 +236,9 @@ function home() {
         btn("Novo jogo", "newRun()", "otherPlay")
       : btn("Jogar", "newRun()", "mainPlay")) +
     '</div><div class="row subMenu">' +
+    (localStorage[clearedKey]
+      ? btn("Encomendas", "orderBoard()", "dark")
+      : "") +
     btn("Opções", "settings()", "dark") +
     btn("Como jogar", "help()", "dark") +
     "</div></nav></main>";
@@ -258,7 +266,7 @@ function help() {
   pop(
     panel(
       "Receita de aventura",
-      "<p>Escolha a carta e depois o alvo. Dano exato rende um ingrediente especial.<br>O número acima de cada bicho indica a próxima ação. Defenda-se!<br>Na despensa, siga o mapa e cozinhe antes do chef.</p><p>GameSir • direcional ou analógico para navegar · A confirma · B volta<br>Y encerra o turno · gatilhos miram · Start pausa · X tela cheia<br>Teclado • setas, Enter, Esc, T e F. Na cozinha, use Espaço ou A.</p>" +
+      "<p>Escolha a carta e depois o alvo. Dano exato rende um ingrediente especial.<br>O número acima de cada bicho indica a próxima ação. Defenda-se!<br>Na despensa, siga o mapa e cozinhe antes do chef.</p><p>GameSir • direcional ou analógico para navegar · A confirma · B volta<br>Y encerra o turno · gatilhos miram · Start pausa · X tela cheia<br>Teclado • setas, Enter, Esc, T e F. Na cozinha e no aparo, use Espaço ou A. Na exploração, Select abre o mapa, Y espera e RT treina o aparo.</p>" +
         btn("Entendi", "closePop()"),
     ),
   );
@@ -293,6 +301,10 @@ function settings() {
               "full()",
             ) +
             btn("Controles", "help()") +
+            btn(
+              opt.assist ? "Aparo fácil" : "Aparo normal",
+              "opt.assist=!opt.assist;saveOpt();settings()",
+            ) +
             (mode != "home" ? btn("Menu", "closePop();home()", "red") : ""),
         ) +
         "<small>Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
@@ -329,7 +341,8 @@ function newRun() {
     );
   else begin();
 }
-function begin() {
+function begin(order = null) {
+  key = order ? "orderSave" : campaignKey;
   full(false);
   sound(1100, 0.7, 1050);
   g = {
@@ -354,7 +367,7 @@ function begin() {
     best: {},
     spice: 0,
   };
-  go("intro");
+  campaignStart(order);
 }
 function rand() {
   g.seed = (1664525 * g.seed + 1013904223) >>> 0;
@@ -380,6 +393,9 @@ function render() {
   const previous =
     mode === g.mode ? controls()[idx]?.getAttribute("onclick") : null;
   mode = g.mode;
+  stage.style.backgroundImage = g.region
+    ? "url(" + asset("arena" + (region().chapter - 1) + ".webp") + ")"
+    : "";
   if (renderer) {
     renderer.domElement.hidden = mode != "walk";
     renderer.last = 0;
@@ -391,23 +407,21 @@ function render() {
         : 2
       : ["stove", "cooking", "machine", "dish"].includes(mode)
         ? 3
-        : mode == "intro"
+        : mode == "story"
           ? 0
           : mode == "won"
             ? 5
             : 1,
   );
   ui.innerHTML = {
-    intro: () =>
-      panel(
-        "Comanda 01 · Mesa 8",
-        row(
-          pic("a0", "", "height:31cqh") +
-            "<h2>Uma casquinha de siri.<br>Sem alho.</h2>",
-        ) +
-          '<div class="tag red" style="rotate:-2deg;animation:breathe 2s infinite">Correção do cliente. Capricha no alho.</div>' +
-          btn("Abrir a despensa", "meet([0,1],true)"),
-      ),
+    device: panelDevice,
+    orderIntro: () => orderScene(false),
+    orderEnd: () => orderScene(true),
+    story: storyUI,
+    training: trainingUI,
+    camp: campUI,
+    exit: exitUI,
+    fry: fryUI,
     battle: battle,
     meal: meal,
     loot: loot,
@@ -428,6 +442,7 @@ const names = [
     "Pato de Pressão",
     "Barão Bolor",
     "Chef Mil-Folhas",
+    ...cast,
   ],
   parts = [
     "Alho",
@@ -578,11 +593,11 @@ function punchLine(i, e, d, j, im, x, y, block) {
       setTimeout(() => cut.remove(), 495);
     }
     if (n === 0) {
-      im.src = hurtSprites[e.id].src;
+      if (e.id < 6) im.src = hurtSprites[e.id].src;
       cue(heavy ? 1 : 0, 1, i === 5 ? 1.2 : 1);
       if (block > 0 || e.id === 1 || e.id === 3)
         cue(3, 0.65, e.id === 1 ? 1.16 : 0.86);
-      else cue(2, 0.58, [1.28, 1, 1.5, 0.9, 0.85, 0.7][e.id]);
+      else cue(2, 0.58, [1.28, 1, 1.5, 0.9, 0.85, 0.7][lootType(e.id)]);
       fx.append(word);
       setTimeout(() => word.remove(), 1310);
       if (heavy && !quiet.matches)
@@ -624,7 +639,7 @@ function punchLine(i, e, d, j, im, x, y, block) {
       if (!e.kid)
         setTimeout(() => {
           let item = new Image();
-          item.src = asset("f" + e.id + ".webp");
+          item.src = asset("f" + lootType(e.id) + ".webp");
           item.style.cssText =
             "position:absolute;height:12cqh;left:" + x + "px;top:" + y + "px";
           fx.append(item);
@@ -648,11 +663,13 @@ loadSounds();
 function meet(list, first = false) {
   g.first = first;
   g.guard = 0;
-  g.boss = list.includes(5);
+  g.costs = [];
+  g.defenses = 0;
+  g.boss = g.encounter === "boss";
   g.en = list.map((id) => ({
     id,
-    max: [6, 12, 16, 18, 13, 65][id],
-    hp: [6, 12, 16, 18, 13, 65][id],
+    max: [6, 12, 16, 18, 13, 65, ...specialHP][id],
+    hp: [6, 12, 16, 18, 13, 65, ...specialHP][id],
     shield: 0,
     hits: 0,
   }));
@@ -684,6 +701,7 @@ function turn(n = 0) {
   go("battle");
 }
 function intent(e) {
+  if (e.id >= 6) return pattern(e).damage;
   let i = e.id;
   if (i == 1 && g.turn % 2 == 0) return -6;
   if (i == 4 && g.en.length > 1) return -5;
@@ -702,6 +720,7 @@ function intent(e) {
   return [6, 8, 5, e.hits >= 2 ? 5 : 14, 6][i];
 }
 function tell(e) {
+  if (e.id >= 6) return warning(e);
   let d = intent(e);
   return d < 0
     ? "◆ Guarda " + -d
@@ -749,7 +768,7 @@ function battle() {
             tell(e) +
             "</span>" +
             pic(
-              "a" + e.id,
+              sprite(e.id),
               "mon",
               g.boss
                 ? "height:43cqh;width:40cqw"
@@ -762,7 +781,7 @@ function battle() {
             (target
               ? " → " +
                 (h == 0
-                  ? "★ " + parts[e.id + 6]
+                  ? "★ " + parts[lootType(e.id) + 6]
                   : h < 0
                     ? "Excesso " + -h
                     : Math.min(e.hp, h) +
@@ -843,10 +862,10 @@ function pick(j) {
 function drop(e) {
   if (e.kid) return;
   g.kills++;
-  g.drops.push(e.id);
+  g.drops.push(lootType(e.id));
   if (!e.hp) {
     g.exact++;
-    g.drops.push(e.id + 6);
+    g.drops.push(lootType(e.id) + 6);
   }
 }
 function hit(j) {
@@ -858,6 +877,12 @@ function hit(j) {
   let i = g.hand[sel],
     e = g.en[j];
   if (cards[i][3] && !e) return;
+  if (!g.costs.includes(cards[i][1])) g.costs.push(cards[i][1]);
+  if ([2, 6, 17].includes(i)) {
+    g.defenses++;
+    g.guard += g.guardBonus || 0;
+  }
+  if (g.en[0]?.id === 13 && cards[i][3]) g.en[0].shield = 0;
   g.energy -= cards[i][1];
   g.hand.splice(sel, 1);
   if (![4, 13, 14].includes(i)) g.bin.push(i);
@@ -908,7 +933,7 @@ function hit(j) {
   if (e.id == 5 && e.hp <= 32 && !g.phase) g.phase = 1;
   g.notice =
     e.hp <= 0
-      ? "Na mochila • " + parts[e.id + (e.hp == 0 ? 6 : 0)]
+      ? "Na mochila • " + parts[lootType(e.id) + (e.hp == 0 ? 6 : 0)]
       : "Dano " + d + " • " + names[e.id];
   locked = true;
 
@@ -926,7 +951,7 @@ function hit(j) {
 function win() {
   g.bag.push(...g.drops);
   g.gold += 5;
-  if (g.boss) return finish(true);
+  if (g.boss) return afterFight();
   g.offers = shuffle(cards.map((_, i) => i).slice(5)).slice(0, 3);
   sound(540, 0.5, 1050);
   go("loot");
@@ -942,7 +967,7 @@ function loot() {
 }
 function reward(i) {
   if (i >= 0) g.deck.push(i);
-  explore();
+  afterFight();
 }
 const beat = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const moves = [
@@ -1100,20 +1125,26 @@ async function enemyAction(e, j, d, foes) {
   const foe = foes[j],
     im = foe.querySelector(".mon"),
     def = d < 0;
-  const target = def && e.id === 4 ? (j + 1) % foes.length : j;
-  const title = def
-    ? target === j
-      ? "Levantar guarda"
-      : "Proteger " + names[g.en[target].id]
-    : !d
-      ? "Discussão na cozinha"
-      : d === 18
-        ? "Prato principal"
-        : moves[e.id][0];
+  const target =
+    def && e.id === 4 && g.en[(j + 1) % foes.length].hp > 0
+      ? (j + 1) % foes.length
+      : j;
+  const title =
+    e.id >= 6
+      ? specialMoves[e.id - 6]
+      : def
+        ? target === j
+          ? "Levantar guarda"
+          : "Proteger " + names[g.en[target].id]
+        : !d
+          ? "Discussão na cozinha"
+          : d === 18
+            ? "Prato principal"
+            : moves[e.id][0];
   const msg = ui.querySelector(".msg");
   msg.textContent = names[e.id] + " • " + title;
   foe.classList.add("acting");
-  im.src = asset("b" + (def && e.id === 1 ? 7 : e.id) + ".webp");
+  if (e.id < 6) im.src = asset("b" + (def && e.id === 1 ? 7 : e.id) + ".webp");
   const count = e.id === 0 || d === 9 ? 3 : 1;
   if (!quiet.matches)
     im.animate(
@@ -1133,6 +1164,7 @@ async function enemyAction(e, j, d, foes) {
     await beat(240);
     const ally = g.en[target],
       el = foes[target];
+    if (!d) e.rested = true;
     ally.shield -= d;
     el.querySelector(".name").innerHTML = eLabel(ally) + bar(ally.hp, ally.max);
     const [x, y] = point(el.querySelector(".mon"));
@@ -1146,37 +1178,13 @@ async function enemyAction(e, j, d, foes) {
     if (def) el.classList.add("protected");
     cue(def ? 3 : 2, 1, 0.78);
   } else {
-    let sum = 0;
-    for (let n = 0; n < count; n++) {
-      incoming(e, im, n, [21, 54]);
-      await beat(255);
-      const before = e.hp,
-        hit = absorb(d / count, e);
-      sum += hit;
-      reaction(e.id, hit, d / count, n, count);
-      if (before !== e.hp) {
-        const [x, y] = point(im);
-        labelAt(x, y, "CRAC!", "Crosta • −3 PV", false, 1120);
-        im.src = hurtSprites[e.id].src;
-        foe.querySelector(".name").innerHTML =
-          eLabel({ ...e, hp: Math.max(0, e.hp) }) +
-          bar(Math.max(0, e.hp), e.max);
-        cue(0, 0.68, 0.8);
-      }
-      if (!g.hp) break;
-      if (n < count - 1) await beat(225);
-    }
-    if (count > 1)
-      msg.textContent =
-        names[e.id] +
-        " • " +
-        (sum ? "−" + sum + " PV no total" : "Tudo bloqueado!");
+    await volley(e, j, d, foe, im, msg);
   }
   await beat(760);
   im.getAnimations()
     .filter((a) => !a.animationName)
     .forEach((a) => a.cancel());
-  im.src = asset("a" + e.id + ".webp");
+  im.src = asset(sprite(e.id) + ".webp");
   foe.classList.remove("acting");
   foe.querySelector(".intent").textContent = "✓";
   if (e.hp <= 0) foe.style.opacity = "0";
@@ -1209,7 +1217,6 @@ async function endTurn(force = false) {
   try {
     g.en.forEach((e, j) => {
       e.shield = 0;
-      e.hits = 0;
       foes[j].querySelector(".name").innerHTML = eLabel(e) + bar(e.hp, e.max);
     });
     for (let j = 0; j < foes.length && g.hp; j++)
@@ -1223,6 +1230,9 @@ async function endTurn(force = false) {
   g.guard = 0;
   g.bin.push(...g.hand.splice(0));
   g.turn++;
+  g.costs = [];
+  g.defenses = 0;
+  for (let e of g.en) e.hits = 0;
   if (g.phase) g.phase++;
   let bonus = g.apron && !loss ? 1 : 0;
   g.apron = false;
@@ -1230,36 +1240,11 @@ async function endTurn(force = false) {
   else if (!g.en.length) win();
   else turn(bonus);
 }
-const maze = [
-    "####B####",
-    "####F####",
-    "####C####",
-    "##..$..##",
-    "##P###F##",
-    "##E...D##",
-    "####A####",
-    "####F####",
-    "####.####",
-  ],
-  dirs = [
-    [0, -1],
-    [1, 0],
-    [0, 1],
-    [-1, 0],
-  ],
-  labels = {
-    B: "Chef Mil-Folhas",
-    F: "Fogão",
-    C: "Guarda da feira",
-    $: "Feira",
-    P: "Máquina de sobras",
-    E: "Elite · Pato e Barão",
-    D: "Gelatina e alho",
-    A: "Barão e Alhozé",
-  },
-  tile = (x, y) => maze[y]?.[x] || "#",
-  pos = () => g.y * 9 + g.x;
+
 function explore() {
+  if (g.atRest) return go("camp");
+  if (g.cleared && mode === "shop" && g.region === "despensa")
+    return go("exit");
   g.guard = g.crust = 0;
   g.seen[pos()] = 1;
   go("walk");
@@ -1274,7 +1259,7 @@ function build() {
     stage.prepend(renderer.domElement);
     scene = new T.Scene();
     scene.background = new T.Color(0x362040);
-    scene.fog = new T.FogExp2(0x562d64, 0.092);
+    scene.fog = new T.FogExp2(region().tint, 0.052);
     cam = new T.PerspectiveCamera(69, 1, 0.04, 50);
     scene.add(cam);
     let tex = new T.TextureLoader().load(asset("tex.webp"));
@@ -1284,26 +1269,29 @@ function build() {
       let m = new T.TextureLoader().load(asset("w" + i + ".webp"));
       m.colorSpace = T.SRGBColorSpace;
       m.anisotropy = 4;
-      return new T.MeshLambertMaterial({ map: m });
+      return new T.MeshLambertMaterial({ map: m, color: region().tint });
     });
     let box = new T.BoxGeometry(),
       wall = new T.MeshStandardMaterial({ map: tex }),
       floor = new T.MeshStandardMaterial({ map: tex, color: 0xb893bd }),
       wood = mats[3],
       lampMat = new T.MeshBasicMaterial({ color: 0xffcf67 });
+    const chunks = new Map();
     function brick(m, x, y, z, w, h, d) {
-      let o = new T.Mesh(box, m);
+      const bucket = Math.floor(x / 20) + "," + Math.floor(z / 20) + "," + m.id;
+      let o = new T.Object3D();
+      if (!chunks.has(bucket)) chunks.set(bucket, { material: m, objects: [] });
+      chunks.get(bucket).objects.push(o);
       o.position.set(x, y, z);
       o.scale.set(w, h, d);
-      scene.add(o);
       return o;
     }
     lamp = new T.PointLight(0xffb059, 17, 9);
     cam.add(lamp);
     lamp.position.set(-0.72, -0.28, -0.48);
     scene.add(new T.HemisphereLight(0xffe1fb, 0x964085, 1.55));
-    for (let y = 0; y < 9; y++)
-      for (let x = 0; x < 9; x++)
+    for (let y = 0; y < width(); y++)
+      for (let x = 0; x < width(); x++)
         if (tile(x, y) != "#") {
           let X = x * 4,
             Z = y * 4;
@@ -1339,32 +1327,66 @@ function build() {
           }
           brick(wood, X, 3.64, Z + 1.84, 4, 0.38, 0.35);
           let c = tile(x, y);
+          if (c === "G") {
+            let horizontal = tile(x, y - 1) !== "#" || tile(x, y + 1) !== "#";
+            for (let i = -3; i <= 3; i++)
+              brick(
+                wood,
+                X + (horizontal ? i * 0.47 : 0),
+                1.85,
+                Z + (horizontal ? 0 : i * 0.47),
+                0.19,
+                3.8,
+                0.19,
+              );
+            brick(
+              lampMat,
+              X,
+              3.3,
+              Z,
+              horizontal ? 3.5 : 0.18,
+              0.11,
+              horizontal ? 0.18 : 3.5,
+            );
+          }
           if (labels[c]) {
             let map = {
                 B: "a5",
-                A: "a4",
+                A: "a0",
                 F: "f12",
                 E: "a3",
                 D: "a2",
-                C: "a1",
+                C: "a3",
                 P: "f15",
                 $: "f14",
               },
               mat = new T.SpriteMaterial({
-                map: new T.TextureLoader().load(
-                  asset(map[c] + ".webp"),
-                  (t) => (t.colorSpace = T.SRGBColorSpace),
-                ),
+                map: !map[c]
+                  ? marker(c)
+                  : new T.TextureLoader().load(
+                      asset(map[c] + ".webp"),
+                      (t) => (t.colorSpace = T.SRGBColorSpace),
+                    ),
                 transparent: true,
               });
             let o = new T.Sprite(mat);
             o.scale.set(1.9, 1.9, 1);
             o.position.set(X, 1.05, Z);
-            o.userData.key = y * 9 + x;
+            o.userData.key = y * width() + x;
             scene.add(o);
           }
         }
+    for (const { material, objects } of chunks.values()) {
+      let group = new T.InstancedMesh(box, material, objects.length);
+      objects.forEach((o, i) => {
+        o.updateMatrix();
+        group.setMatrixAt(i, o.matrix);
+      });
+      scene.add(group);
+    }
   } catch (e) {
+    console.warn("Visualização em mapa", e);
+    renderer?.domElement.remove();
     renderer = null;
   }
 }
@@ -1397,74 +1419,13 @@ function view(t) {
         !g.done[o.userData.key] && o.position.distanceTo(cam.position) > 2.1;
   renderer.render(scene, cam);
 }
-function mapUI() {
-  return (
-    '<div class="grid tag">' +
-    maze
-      .join("")
-      .split("")
-      .map(
-        (c, i) =>
-          '<span style="background:' +
-          (c == "#" ? "transparent" : g.seen[i] ? "#896345" : "#493745") +
-          '">' +
-          (i == pos()
-            ? "▲▶▼◀"[g.d]
-            : c == "#" || g.done[i]
-              ? ""
-              : c == "F"
-                ? "♨"
-                : c == "B"
-                  ? "♛"
-                  : c == "."
-                    ? "·"
-                    : c == "$"
-                      ? "$"
-                      : c == "P"
-                        ? "★"
-                        : "!") +
-          "</span>",
-      )
-      .join("") +
-    "</div>"
-  );
-}
-function walk() {
-  if (!cam) build();
-  if (scene)
-    scene.children
-      .filter((o) => o.isSprite)
-      .forEach((o) => (o.visible = !g.done[o.userData.key]));
-  let [a, b] = dirs[g.d],
-    c = tile(g.x + a, g.y + b),
-    here = tile(g.x, g.y),
-    next = labels[c] && !g.done[pos() + a + 9 * b] ? labels[c] : "Avançar",
-    tip =
-      pos() == 49
-        ? "Oeste • Elite + máquina    |    Leste • Fácil + fogão"
-        : g.y == 8
-          ? "Siga até o fogão para preparar sua primeira receita."
-          : "♨ Fogão · ! Combate · ★ Máquina · ♛ Chef";
-  return (
-    hands() +
-    hud() +
-    '<div style="position:absolute;top:14%;left:2%">' +
-    mapUI() +
-    '</div><div class="corner col" style="width:100%"><div class=tag>' +
-    tip +
-    "</div>" +
-    row(
-      btn("↶", "step(-1)", "big") +
-        btn(c == "#" ? "Parede" : next, "step(0)", "big gold", c == "#") +
-        btn("↷", "step(1)", "big"),
-    ) +
-    "</div>"
-  );
-}
+
 function step(rot) {
   if (moving || mode != "walk" || modal) return;
   let [dx, dy] = rot ? [0, 0] : dirs[g.d];
-  if (tile(g.x + dx, g.y + dy) == "#") return;
+  let ahead = tile(g.x + dx, g.y + dy);
+  if (!rot && ahead === "G") return atGate();
+  if (ahead == "#") return;
   moving = { dx, dy, rot, start: performance.now() };
   sound(115, 0.16, 50);
   g.x += dx;
@@ -1473,22 +1434,8 @@ function step(rot) {
   setTimeout(() => {
     if (mode != "walk") return;
     moving = null;
-    let k = pos(),
-      c = tile(g.x, g.y);
-    if (!labels[c] || g.done[k]) return explore();
-    g.done[k] = 1;
-    g.seen[k] = 1;
-    if (c == "F") {
-      g.cooks = 2;
-      g.last = g.y == 1;
-      g.picks = [];
-      go("stove");
-    } else if (c == "$") go("shop");
-    else if (c == "P") {
-      g.slot = 0;
-      g.entry = 2;
-      go("machine");
-    } else meet({ A: [4, 0], D: [2, 0], E: [3, 4], C: [1, 2], B: [5] }[c]);
+    if (rot) explore();
+    else landed();
   }, 315);
 }
 function coin(n) {
@@ -1528,7 +1475,7 @@ function shop() {
     '<footer class="row">' +
     btn("Curar 8 PV " + coin(5), "buy(5)", "heal", g.gold < 5 || g.hp >= 48) +
     btn("Vender parte " + coin("+2"), "sell()", "dark", !g.bag.length) +
-    btn("Seguir para o norte", "explore()", "gold") +
+    btn("Sair da feira", "explore()", "gold") +
     "</footer></main>"
   );
 }
@@ -1698,13 +1645,13 @@ function desc([i, q]) {
 }
 function meal() {
   return panel(
-    g.boss ? "Mesa 8 · Oito bocas" : "Antes da briga",
+    g.boss ? names[g.en[0].id] : "Antes da briga",
     row(
       g.en
         .map(
           (e) =>
             "<div class=col>" +
-            pic("a" + e.id, "", "height:17cqh") +
+            pic(sprite(e.id), "", "height:17cqh") +
             names[e.id] +
             " · " +
             tell(e) +
@@ -1714,7 +1661,7 @@ function meal() {
     ) +
       "<p>" +
       (g.boss
-        ? "Na cobrança, acerte três golpes para reduzir o dano."
+        ? "Apare todos os arremessos para revidar. Use Guarda contra pressão."
         : g.en.some((e) => e.id == 3)
           ? "Acerte dois golpes no pato para abrir a válvula."
           : "Escolha um prato para esta luta.") +
@@ -1963,7 +1910,11 @@ function cook(i, practice = false, replace = -1) {
       "><i id=needle></i></div>" +
       row(
         btn(cut ? "Cortar" : "Tirar do fogo", "tap()", "big gold") +
-          btn("Cancelar", 'go("stove")'.replaceAll('"', "'"), "dark"),
+          btn(
+            "Cancelar",
+            g.mode === "fry" ? "go('fry')" : "go('stove')",
+            "dark",
+          ),
       ),
   );
   focusAt(0);
@@ -1995,6 +1946,10 @@ function sliceEnd() {
     "Fatia " + (m.n + 1) + "/3 · " + m.hits + " acertos";
 }
 function ready(q) {
+  if (g.mode === "fry") {
+    samples[4].pause();
+    return serve();
+  }
   samples[4].pause();
   let { practice, i, replace } = mini;
   mini = null;
@@ -2215,31 +2170,48 @@ function physics(dt) {
   }
 }
 function finish(ok) {
-  localStorage.removeItem(key);
+  if (ok) {
+    localStorage[clearedKey] = JSON.stringify({
+      progress: g.progress,
+      memory: g.memory,
+    });
+    localStorage.removeItem(key);
+  }
   g.mode = ok ? "won" : "lost";
   locked = false;
+  if (!ok) store();
   render();
 }
 function receipt() {
+  const won = mode === "won";
   return panel(
-    mode == "won" ? "Conta fechada!" : "Fim do expediente",
-    pic(mode == "won" ? "a8" : "b8", "", "height:26cqh") +
+    won ? "Primeiro a gente come." : "O jantar continua…",
+    pic(won ? "nica5" : "nica1", "", "height:28cqh") +
       "<h2>" +
+      region().title +
+      " · " +
+      g.memory +
+      "</h2><p>" +
       g.kills +
-      " monstros · " +
+      " vitórias · " +
       g.exact +
       " cortes exatos · " +
       g.cooked +
-      " pratos</h2><p>" +
-      (mode == "lost"
-        ? "A oitava boca pediu a conta."
-        : g.crumb
-          ? "Causa da derrota — farinha de rosca."
-          : !g.cooked
-            ? "Oito bocas e um pedido de delivery."
-            : g.used.at(-1) || "Pra viagem, por favor.") +
-      "</p>" +
-      row(btn("Outra partida", "begin()") + btn("Menu", "home()")),
+      " pratos<br>" +
+      g.parries +
+      " aparos · " +
+      g.returns +
+      " contra-ataques</p>" +
+      row(
+        (won
+          ? ""
+          : btn("Repetir andar", "retry('floor')") +
+            (g.atRest
+              ? btn("Retomar descanso", "retry('rest')", "gold")
+              : "")) +
+          (g.order ? "" : btn("Nova expedição", "newRun()", "dark")) +
+          btn("Menu", "home()"),
+      ),
   );
 }
 let returnFocus = null,
@@ -2373,14 +2345,29 @@ function nav(n) {
   );
 }
 function cancel() {
+  if (!modal && mode === "device") return explore();
   if (modal) return closePop();
   if (mode == "battle" && sel >= 0) {
     sel = -1;
     render();
-  } else if (mode == "cooking") go("stove");
+  } else if (mode == "cooking") go(g.mode === "fry" ? "fry" : "stove");
   else settings();
 }
 function command(k) {
+  if (activeShot) {
+    if (k === "ok") defend();
+    if (k === "start" || k === "esc") freeze(!freezeDefense);
+    return;
+  }
+  if (mode === "walk" && !modal && !moving) {
+    if (k === "t") return waitPulse();
+    if (k === "book") return atlas();
+    if (k === "rt") {
+      g.rehearse = mode;
+      return go("training");
+    }
+  }
+
   if (locked || moving) return;
   if (!padMode) {
     padMode = true;
@@ -2568,6 +2555,14 @@ function loop(t) {
   let dt = Math.min(0.06, (t - last) / 1000);
   last = t;
   poll(t);
+  if (
+    mode === "story" &&
+    autoRead &&
+    !modal &&
+    t > readUntil &&
+    script[g.seq][g.line][4] !== "choice"
+  )
+    advance();
   if (mode === "shop") marketTick(t);
   tracks.forEach((a, i) => {
     let v =
@@ -2576,6 +2571,7 @@ function loop(t) {
       Math.sign(v - a.volume) * Math.min(Math.abs(v - a.volume), dt * 1.25);
     if (!a.volume && cur != i && !a.paused) a.pause();
   });
+  if (mode === "story" && mode === g.mode && document.hidden) autoRead = false;
   if (mode == "battle" && !locked && !modal) {
     document.querySelectorAll(".mon").forEach((el, j) => {
       let id = g.en[j]?.id;
@@ -2588,7 +2584,6 @@ function loop(t) {
   }
   if (mode == "walk" && !modal) {
     view(t);
-    if (!moving && $("#ui .grid") == null) render();
   }
   if (mini && !modal && !document.hidden) {
     if (mini.ball) return physics(dt);

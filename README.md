@@ -1,35 +1,27 @@
-# Masmorra à Milanesa · 0.1.5
+# Masmorra à Milanesa · A última mesa
+## Prévia de campanha 0.2.0
 
-**O cardápio revida.** Explore a Despensa Municipal, enfrente monstros com cartas e prepare uma refeição antes de encarar o Chef Mil-Folhas.
+Sirva a raiz com `python -m http.server 8080`. Abra http://localhost:8080. A versão clássica usa outro espaço de salvamento. Ao baixar um HTML avulso o navegador pode associar o progresso ao caminho local daquele arquivo.
 
-[Jogar no navegador](https://lochesystem.github.io/masmorra-a-milanesa/)
+### Jogar
 
-Escolha uma carta e depois o alvo. Um corte com dano exato rende uma parte especial. Combine duas partes no fogão e tente acertar a faixa dourada.
+- Na história, A ou Enter avança. Pular preserva a escolha da lembrança. O treino inicial é opcional.
+- No mapa, ◆ indica o dispositivo e ♜ o portão. Conclua os dispositivos e aproxime-se do portão para enfrentar o elite. ▲ indica risco e Y alterna o ciclo. Select abre o mapa. RT abre o treino.
+- A, Espaço ou toque no instante dourado aparam um projétil. A sequência inteira devolve o golpe sem consumir cartas. Pressão ambiental exige Guarda. Start pausa durante o voo. Em Opções, ative Aparo fácil para ampliar a janela de 110 para 154 ms.
+- Após o final, abra Encomendas no menu. Cada entrega sorteia novos mapas e usa um salvamento separado da campanha. Há uma entrega ativa por vez.
 
-## Novidades da versão 0.1.5
+### Continuidade
 
-Os golpes e as reações ficam visíveis por mais tempo. A Feira da Madrugada ganhou uma bancada ilustrada. O menu destaca a partida salva. A primeira interação solicita tela cheia quando o navegador permite. Use Opções para alternar.
+O jantar de Mil-Folhas termina nesta história. A próxima aventura pode começar com a carta entregue no cais. O restaurante funciona como ponto de partida. Cida mantém a feira e passa a receber encomendas de outras regiões.
 
-## Novidades da versão 0.1.4
+Para acrescentar um contrato, registre um ID estável e uma rota de IDs em `orders` no módulo campaign.js. Defina uma abertura e um final. A rota ativa fica gravada na partida. Para acrescentar uma região, preserve a ordem dos IDs existentes e adicione o registro em world.js. Atualize a arte da arena, as falas de entrada e saída em story.js, as regras do dispositivo em campaign.js e os padrões, ingredientes e PV em defense.js. Não recicle índices de monstros. Para uma campanha independente, defina a rota explicitamente em campaignStart e separe sua chave de progresso. Antes de publicar uma expansão, versionar os catálogos para migrar partidas antigas.
 
-Os inimigos agem em sequência. Cada acerto atualiza a vida e a guarda. O escudo azul indica bloqueio e a Crosta mostra o dano que devolveu.
+### Verificação
 
-## Novidades da versão 0.1.3
+Execute `node validate.cjs` para gerar mil sementes por região e checar acesso a dispositivos, fogão e vizinhança do portão, repetibilidade e variação de plantas. Os testes de combate em Chromium usaram controle simulado e cenários acelerados com um baralho preparado. As transições das nove regiões e o acesso a uma encomenda foram verificados com vitórias simuladas.
 
-As 20 cartas ganharam ilustrações e molduras novas. Cada golpe tem som, reação do inimigo e indicação de dano. No fogão, selecione uma parte para ver combinações e confira os bônus da receita antes de cozinhar.
+### Escopo da prévia
 
-## Controles
+Cada área tem cenário de combate, tonalidade, elite e objetivo próprios. Os corredores compartilham a arquitetura de origem. Os perigos seguem o ciclo de esperar e avançar. As rotas ainda não garantem uma quantidade mínima de lutas comuns. Os inimigos novos usam ilustrações com animação por código e as famílias culinárias existentes. A trilha e os minigames aproveitam a edição anterior. A calibração em controle físico e partidas completas ainda está pendente.
 
-- Toque ou mouse para selecionar. No celular, jogue em paisagem.
-- GameSir em modo padrão. Direcional ou analógico esquerdo para navegar, A confirma, B volta, Y encerra o turno, X alterna tela cheia e Start abre os ajustes.
-- Teclado com setas, Enter, Esc, T e F. Use Espaço na cozinha.
-
-Na luta, use esquerda e direita para trocar de carta. Aperte A para mirar, escolha o inimigo com o direcional ou os gatilhos e confirme com A. B cancela a mira. Y encerra o turno. Select abre o caderno e o analógico direito rola a lista.
-
-Na exploração, A ou cima avança, os lados giram e baixo dá meia-volta. No fogão, escolha os ingredientes com A e aperte para baixo para chegar a Cozinhar na última linha.
-
-## Desenvolvimento
-
-Sirva a raiz com `python -m http.server 8080` e acesse http://localhost:8080/. O progresso e os volumes ficam salvos no navegador. O GitHub Pages publica a raiz da branch main.
-
-As licenças de Three.js e Alegreya estão em LICENSE-three e LICENSE-font.
+Licenças de Three.js e Alegreya em LICENSE-three e LICENSE-font.

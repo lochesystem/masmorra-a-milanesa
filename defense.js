@@ -1,0 +1,326 @@
+const specialHP = [18, 25, 29, 78, 31, 34, 36, 108, 39, 42, 47, 144];
+const lootType = (id) =>
+  id < 6 ? id : [0, 4, 3, 3, 1, 4, 1, 1, 5, 2, 3, 5][id - 6];
+const sprite = (id) => (id < 6 ? "a" + id : "rival" + (id - 6));
+const specialMoves = [
+  "Estouro da rolha",
+  "Azeitona expressa",
+  "Apito de chaleira",
+  "Tampa sob pressão",
+  "Disco de presunto",
+  "Concerto em conserva",
+  "Peso morto",
+  "Firma reconhecida",
+  "Baguete bumerangue",
+  "Bandeja surpresa",
+  "Serviço de gala",
+  "Talheres voadores",
+];
+function pattern(e) {
+  const i = e.id - 6,
+    n = g.turn - 1,
+    h = e.hp / e.max;
+  const a = (power, ...times) => ({ damage: power * times.length, times });
+  const guard = (damage) => ({ damage, times: [], area: damage > 0 });
+  switch (i) {
+    case 0:
+      return n % 2 ? a(3, 950, 1800) : a(5, 1150);
+    case 1:
+      return n % 2 ? a(4, 900, 1480) : a(7, 1600);
+    case 2:
+      return a(8, 1650);
+    case 3:
+      return h <= 0.5
+        ? n % 2
+          ? a(11, 1500)
+          : a(4, 900, 1360, 2240)
+        : [
+            a(10, 1050),
+            a(6, 1050, 1770),
+            guard(e.hits >= 3 || e.vent ? 5 : 14),
+          ][n % 3];
+    case 4:
+      return n % 2 ? a(9, 1500) : a(4, 1000, 1750);
+    case 5:
+      return a(3, 940, 1480, 2480);
+    case 6:
+      return a(5, 1040, n % 2 ? 1750 : 2210);
+    case 7:
+      return h < 0.3 && n % 3 === 2
+        ? guard(g.costs.length >= 3 ? 4 : 12)
+        : n % 3 === 1
+          ? guard(-9)
+          : h <= 0.6
+            ? a(5, 1100, 1640, 2550)
+            : a(6, 1050, 1700);
+    case 8:
+      return n % 3 === 0 ? guard(-7) : a(6, 1100, 1790);
+    case 9:
+      return a(6, n % 2 ? 1400 : 900, 2140);
+    case 10:
+      return a(4, 1050, 1690, 2690);
+    case 11:
+      if (h <= 2 / 3 && !e.rested) return guard(0);
+      if (h <= 1 / 3)
+        return [
+          a(4, 1000, 1550, 2450, 3100),
+          guard(0),
+          guard(Math.max(6, 15 - 3 * g.defenses)),
+        ][n % 3];
+      return h <= 2 / 3
+        ? n % 2
+          ? a(7, 1000, 1950)
+          : a(e.hits >= 3 ? 8 : 18, 1550)
+        : n % 2
+          ? guard(-8)
+          : a(4, 1000, 1540, 2380);
+  }
+}
+function warning(e) {
+  let p = pattern(e);
+  if (p.area)
+    return (
+      "◆ Use Guarda • " + p.damage + (e.id === 9 ? " · 3 acertos aliviam" : "")
+    );
+  if (p.damage < 0) return "◆ Guarda " + -p.damage;
+  if (!p.damage) return "Respiro";
+  return (
+    "⚔ " +
+    p.times.length +
+    " × " +
+    p.damage / p.times.length +
+    " · Aparar" +
+    (p.damage === 18 ? " · " + e.hits + "/3" : "")
+  );
+}
+function judge(delta, assist) {
+  return delta <= 0 && delta >= -(assist ? 154 : 110);
+}
+let activeShot = null,
+  freezeDefense = false;
+function defend(now = performance.now()) {
+  const s = activeShot;
+  if (!s || s.attempt != null || freezeDefense) return;
+  let delta = (now - s.start) / s.speed - s.span;
+  if (delta >= -300 && delta <= 0) {
+    s.attempt = delta;
+    s.ok = judge(delta, opt.assist);
+  }
+}
+function freeze(v) {
+  freezeDefense = v;
+  if (!v && activeShot) {
+    activeShot.start = performance.now();
+    activeShot.signaled = false;
+    activeShot.attempt = null;
+    activeShot.ok = false;
+  }
+  const b = $("#pan");
+  if (b) b.textContent = v ? "Pausado • Start / toque" : "Aparar";
+}
+document.addEventListener("visibilitychange", () => {
+  if (activeShot) freeze(document.hidden);
+});
+function launch(im, id, span, n, total) {
+  return new Promise((resolve) => {
+    const [x, y] = point(im),
+      node = document.createElement("div");
+    node.className = "flight";
+    node.innerHTML =
+      '<div class="missile">' +
+      pic("f" + lootType(id), "") +
+      '</div><button id="pan">Aparar</button><div class="timing">A / Espaço / toque • ' +
+      (n + 1) +
+      " de " +
+      total +
+      "</div>";
+    stage.append(node);
+    let b = node.children[1],
+      obj = node.firstChild;
+    const s = (activeShot = {
+      span,
+      start: performance.now(),
+      speed: opt.slow ? 1.45 : 1,
+    });
+    node.onpointerdown = (ev) => {
+      ev.preventDefault();
+      if (freezeDefense) freeze(false);
+      else defend();
+    };
+    function animate(t) {
+      if (activeShot !== s) return node.remove();
+      if (freezeDefense || document.hidden)
+        return requestAnimationFrame(animate);
+      const elapsed = (t - s.start) / s.speed,
+        left = span - elapsed,
+        f = Math.max(0, Math.min(1, 1 - left / Math.min(span, 690)));
+      obj.style.left =
+        x +
+        (50 - x) * f +
+        (id === 10 && n ? 19 : 0) * Math.sin(Math.PI * f) +
+        "%";
+      obj.style.top =
+        y +
+        (79 - y) * f -
+        (quiet.matches ? 0 : 17) * Math.sin(Math.PI * f) +
+        "%";
+      obj.style.transform =
+        "translate(-50%,-50%) scale(" +
+        (0.35 + f) +
+        ") rotate(" +
+        (quiet.matches ? 0 : f * 285) +
+        "deg)";
+      obj.style.visibility = f ? "visible" : "hidden";
+      if (left <= 300 && !s.signaled) {
+        sound(850, 0.1, 1100);
+        s.signaled = true;
+      }
+      b.className =
+        left <= (opt.assist ? 154 : 110) ? "now" : left <= 300 ? "soon" : "";
+      b.style.setProperty(
+        "--p",
+        Math.min(1, Math.max(0, 1 - left / Math.min(690, span))) * 360 + "deg",
+      );
+      b.textContent =
+        s.attempt != null
+          ? s.ok
+            ? "TIN!"
+            : "Cedo!"
+          : b.className === "now"
+            ? "AGORA"
+            : "Aparar";
+      if (left > 0) return requestAnimationFrame(animate);
+      activeShot = null;
+      node.remove();
+      resolve(s.ok === true);
+    }
+    requestAnimationFrame(animate);
+  });
+}
+async function volley(e, j, d, foe, im, msg) {
+  const p =
+    e.id >= 6
+      ? pattern(e)
+      : { times: e.id === 0 ? [1050, 1700, 2540] : [1150] };
+  const beats = p.area ? [1000] : p.times,
+    count = beats.length;
+  let chain = !p.area,
+    sum = 0;
+  if (e.id === 9 && p.area) e.vent = false;
+  for (let n = 0; n < count; n++) {
+    let power = d / count;
+    let ok = false;
+    if (p.area) {
+      msg.textContent = "Pressão ambiental • Guarda automática";
+      await beat(900);
+    } else
+      ok = await launch(im, e.id, beats[n] - (beats[n - 1] || 0), n, count);
+    if (ok) {
+      g.parries++;
+      cue(3, 1, 1.25);
+      labelAt(
+        33,
+        57,
+        "TIN!",
+        n + 1 + "/" + count + " • Aparou",
+        true,
+        n + 1 < count ? 440 : 740,
+      );
+      if (!quiet.matches)
+        ui.querySelector(".actor")?.animate(
+          [
+            { rotate: "0deg" },
+            { rotate: "32deg", translate: "14cqw -12cqh" },
+            { rotate: "0deg" },
+          ],
+          300,
+        );
+    } else {
+      chain = false;
+      let before = e.hp,
+        damage = absorb(power, e);
+      sum += damage;
+      reaction(lootType(e.id), damage, power, n, count);
+      if (e.hp !== before) {
+        let [x, y] = point(im);
+        labelAt(x, y, "CRAC!", "Crosta • −3 PV", false);
+      }
+    }
+    if (!g.hp || e.hp <= 0) break;
+  }
+  if (chain && g.hp && e.hp > 0) {
+    g.returns++;
+    if (e.id === 9) e.vent = true;
+    let [x, y] = point(im),
+      token = transient("missile", pic("f" + lootType(e.id), ""), 370);
+    token.animate(
+      [
+        { left: "50%", top: "75%" },
+        { left: x + "%", top: y + "%" },
+      ],
+      { duration: 370, fill: "both" },
+    );
+    await beat(370);
+    let force = Math.min(5, 2 + count);
+    let hit = Math.max(0, force - e.shield);
+    e.shield = Math.max(0, e.shield - force);
+    e.hp -= hit;
+    if (e.hp <= 0) drop(e);
+    labelAt(
+      x,
+      y - 8,
+      "DEVOLVEU!",
+      "−" + hit + " PV" + (e.hp === 0 ? " • Corte exato!" : ""),
+      false,
+    );
+    cue(1, 0.84);
+    if (e.id < 6) im.src = hurtSprites[e.id].src;
+    if (!quiet.matches)
+      im.animate(
+        [{ scale: 1 }, { scale: 0.78, rotate: "-10deg" }, { scale: 1 }],
+        405,
+      );
+  }
+  foe.querySelector(".name").innerHTML =
+    eLabel({ ...e, hp: Math.max(0, e.hp) }) + bar(Math.max(0, e.hp), e.max);
+  msg.textContent = chain
+    ? "Contra-ataque grátis!"
+    : sum
+      ? "−" + sum + " PV"
+      : "Defendido!";
+}
+function trainingUI() {
+  return (
+    '<div class="fill col training">' +
+    pic("a0", "coach") +
+    '<div class="tag">Quando o aro fechar, aperte A, Espaço ou toque.</div>' +
+    row(
+      btn("Treinar aparo", "practiceParry(1)", "gold") +
+        btn("Dupla", "practiceParry(2)") +
+        btn("Tripla", "practiceParry(3)") +
+        btn(g.rehearse ? "Voltar" : "Seguir", "leavePractice()", "dark"),
+    ) +
+    "</div>"
+  );
+}
+function leavePractice() {
+  if (g.rehearse) {
+    let m = g.rehearse;
+    delete g.rehearse;
+    go(m);
+  } else meet([0, 1], true);
+}
+async function practiceParry(count) {
+  if (locked) return;
+  locked = ui.inert = true;
+  let hits = 0;
+  for (let i = 0; i < count; i++)
+    if (await launch($(".coach"), 0, i ? 820 : 1450, i, count)) hits++;
+  ui.inert = locked = false;
+  cue(hits === count ? 3 : 2);
+  $(".training .tag").textContent =
+    hits === count
+      ? "TIN! Alhozé — Era a parte que enrolava!"
+      : hits + "/" + count + " • Nica — Bom, já veio descascado.";
+  focusAt(hits === count ? 3 : 0);
+}
