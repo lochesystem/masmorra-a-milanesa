@@ -1,5 +1,19 @@
 # Masmorra à Milanesa · A última mesa
-## Campanha 0.2.8
+## Iluminação 0.3.1
+
+Em Opções, o botão Luz alterna entre Auto, Leve, Média, Alta e Clássica. A mudança afeta as nove fases, o combate e as estações de preparo e compra. Clássica recupera a iluminação de 0.2.9. O módulo lights.js define a paleta de cada ambiente, os pontos luminosos, o brilho dos golpes, o aparo e as partículas. Auto começa em Média e reduz para Leve se detectar lentidão persistente em movimento, até reconstruir a fase. Leve limita a largura interna a 768 pixels, desliga o relevo e as partículas e usa duas luzes de parede. Média usa três luzes e Alta usa quatro. O controle de movimento reduzido do sistema desativa as partículas e a oscilação do shader.
+
+O módulo pantry.js usa a arte original, variação de luminância para simular relevo, sombras de contato aproximadas e halos nas tochas. As texturas e a geometria do labirinto continuam compartilhadas entre os modos. Para testar os fontes, execute python -m http.server 8000 nesta pasta e abra http://localhost:8000 no navegador.
+
+## Campanha
+
+Ao escolher Jogar pela primeira vez neste navegador, aceite o convite da Nica ou pule direto para a campanha. No menu inicial, escolha Como jogar e Aprender com a Nica para repetir o treino. Use Pular treino, B ou Esc a qualquer momento. O treino de revisão volta ao menu. Na primeira partida, o fim ou a saída do treino leva ao prólogo.
+
+As 37 etapas usam uma sala de prática com um caminho fixo e um inimigo com vida reduzida. Toque na área marcada ou pressione A, Enter ou Espaço. Toque no balão para revelar a frase inteira. O aparo e a faixa dourada esperam pelo jogador apenas na aula. A voz da Nica segue o volume de Vozes em Opções. A preferência do convite usa milanesa.tutorial.nica e o treino não salva sobre a expedição.
+
+Cada cenário usa seis imagens hallN-K.webp, com N de 0 a 8. K de 0 a 3 representa as paredes, 4 o piso e 5 o teto. Em corridors.js, a semente determina a posição dos painéis sem alterar as recompensas da campanha. As estruturas compartilham geometrias instanciadas. O capítulo seleciona pilares, travessas, acabamentos, luz e névoa.
+
+## Recursos da campanha
 
 A abertura da Twin Tails pode ser pulada. Na masmorra, Nica leva uma lamparina e uma frigideira. Na arena, uma panela protege a mão esquerda. O botão de aparo mantém a janela de tempo anterior.
 
@@ -49,6 +63,6 @@ Execute `node validate.cjs` para gerar mil sementes por região e checar acesso 
 
 ### Escopo da prévia
 
-Cada área tem cenário de combate, tonalidade, elite e objetivo próprios. Os corredores compartilham a arquitetura de origem. Os perigos seguem o ciclo de esperar e avançar. As rotas ainda não garantem uma quantidade mínima de lutas comuns. Os inimigos novos usam ilustrações com animação por código e as famílias culinárias existentes. A trilha e os minigames aproveitam a edição anterior. A calibração em controle físico e partidas completas ainda está pendente.
+Cada área tem cenário de combate, tonalidade, elite e objetivo próprios. Os corredores mantêm a grade de navegação e variam a arquitetura e os materiais por andar. Os perigos seguem o ciclo de esperar e avançar. As rotas ainda não garantem uma quantidade mínima de lutas comuns. Os inimigos novos usam ilustrações com animação por código e as famílias culinárias existentes. A trilha e os minigames aproveitam a edição anterior. A calibração em controle físico e partidas completas ainda está pendente.
 
 Licenças de Three.js e Alegreya em LICENSE-three e LICENSE-font.

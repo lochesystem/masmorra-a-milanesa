@@ -9,7 +9,7 @@ function syncThumb() {
     (!opt.thumb &&
       activePad < 0 &&
       (navigator.maxTouchPoints > 0 || coarseInput.matches));
-  const show = mode === "walk" && !modal && enabled;
+  const show = !lesson && mode === "walk" && !modal && enabled;
   if (!show) releaseThumb();
   thumb.hidden = !show;
   stage.classList.toggle("touchWalk", show);

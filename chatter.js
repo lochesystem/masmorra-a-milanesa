@@ -225,8 +225,10 @@ function mouthSound(r, word, span, random, delay = 0) {
     mouthSound(r, word, span - offset * 1000, random, offset);
   }
 }
-function beginReading() {
-  const [, who, line] = script[g.seq][g.line];
+function beginReading(guide = null) {
+  const [, who, line] = guide
+    ? ["", "Nica", guide.textContent]
+    : script[g.seq][g.line];
   let seed = Array.from(who + line).reduce(
     (a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0,
     23,
@@ -236,11 +238,13 @@ function beginReading() {
     wait: 60,
     voice: voiceFor(who),
     filtered: /tubo|gravação/.test(who),
-    words: [...ui.querySelectorAll(".phrase span")],
+    guide,
+    words: [...(guide || ui).querySelectorAll(guide ? "span" : ".phrase span")],
     random: () =>
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
   };
-  ui.querySelector(".phrase").addEventListener("click", finishReading);
+  if (!guide)
+    ui.querySelector(".phrase").addEventListener("click", finishReading);
   loadVoice();
 }
 function finishReading() {
@@ -263,10 +267,17 @@ function readingTick(dt) {
   const r = reading;
   if (
     !r ||
-    modal ||
+    (modal && !r.guide) ||
     document.hidden ||
-    mode !== "story" ||
+    (!r.guide && mode !== "story") ||
     (r.done && !autoRead)
+  )
+    return;
+  if (
+    r.guide &&
+    !chatterBuffer &&
+    opt.voice &&
+    (r.loading = (r.loading || 0) + dt) < 1.5
   )
     return;
   r.wait -= dt * 1000;
@@ -296,7 +307,7 @@ function readingTick(dt) {
     token.animate(
       [
         { opacity: 0.25, color: "#ffd062" },
-        { opacity: 1, color: "#fff3cd" },
+        { opacity: 1, color: r.guide ? "#39182a" : "#fff3cd" },
       ],
       Math.min(185, span),
     );
@@ -311,7 +322,7 @@ function readingTick(dt) {
   if (!r.voice || !size) return;
   mouthSound(r, word, span, r.random);
   if (!quiet.matches) {
-    const portrait = ui.querySelector(".speaker");
+    const portrait = r.guide ? $("#mentor img") : ui.querySelector(".speaker");
     if (portrait)
       portrait.animate(
         [
@@ -327,7 +338,7 @@ function readingTick(dt) {
         ],
         { duration: Math.min(315, span), easing: "ease-in-out" },
       );
-    ui.querySelector(".words h2").animate(
+    ui.querySelector(".words h2")?.animate(
       [{ filter: "brightness(1.16)" }, { filter: "brightness(1)" }],
       span,
     );

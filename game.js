@@ -148,6 +148,7 @@ function toast(t, x = 50) {
   setTimeout(() => d.remove(), 1000);
 }
 function store() {
+  if (lesson) return;
   localStorage[key] = JSON.stringify(g);
 }
 const gear = () => btn("Opções", "settings()", "dark");
@@ -234,6 +235,7 @@ function home() {
   key = campaignKey;
   if (mode === "cooking") samples[4].pause();
   mode = "home";
+  tuneLight();
   syncThumb();
   mini = moving = null;
   if (renderer) renderer.domElement.hidden = true;
@@ -285,7 +287,11 @@ function help() {
     panel(
       "Receita de aventura",
       "<p>Escolha a carta e depois o alvo. Dano exato rende um ingrediente especial.<br>O número acima de cada bicho indica a próxima ação. Defenda-se!<br>Na despensa, siga o mapa e cozinhe antes do chef.</p><p>Analógico na tela • segure para avançar ou recuar. Mova para o lado para girar 90°. Solte e empurre de novo para interagir.</p><p>GameSir • direcional ou analógico para navegar · A confirma · B volta<br>Y encerra o turno · gatilhos miram · Start pausa · X tela cheia<br>Teclado • setas, Enter, Esc, T e F. Na cozinha e no aparo, use Espaço ou A. Na exploração, Select abre o mapa, Y espera e RT treina o aparo.</p>" +
-        btn("Entendi", "closePop()"),
+        row(
+          (mode === "home"
+            ? btn("Aprender com a Nica", "startLesson(false)", "gold")
+            : "") + btn("Entendi", "closePop()"),
+        ),
     ),
   );
 }
@@ -314,7 +320,7 @@ function settings() {
               "Cozinha " + (opt.auto ? "automática" : "manual"),
               "toggle(1)",
             ) +
-            btn("Analógico " + thumbModes[opt.thumb || 0], "toggleThumb()"),
+            btn("Analógico " + thumbModes[opt.thumb || 0], "toggleThumb()") + btn("Luz · " + lightModes[opt.light || 0], "changeLight()"),
         ) +
         row(
           btn("Voltar", "closePop()") +
@@ -329,7 +335,7 @@ function settings() {
             ) +
             (mode != "home" ? btn("Menu", "closePop();home()", "red") : ""),
         ) +
-        "<small>Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
+        "<small>v0.3.1 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
     ),
   );
 }
@@ -350,6 +356,12 @@ function resumeRun() {
   restoreWalk();
 }
 function newRun() {
+  if (
+    !localStorage[key] &&
+    !localStorage[clearedKey] &&
+    !localStorage[lessonKey]
+  )
+    return offerLesson();
   if (localStorage[key])
     pop(
       panel(
@@ -467,6 +479,7 @@ function render() {
     won: receipt,
     lost: receipt,
   }[mode]();
+  tuneLight();
   if (mode === "story") beginReading();
   if (mode === "battle" || mode === "meal") stageFight(from);
   syncThumb();
@@ -613,6 +626,7 @@ function punchLine(i, e, d, j, im, x, y, block) {
     );
   function strike(n) {
     if (!im.isConnected) return;
+    flare(...point(im),block>=d?"guard":heavy?"heavy":"cut");
     const cut = document.createElement("div");
     cut.className = "strike " + (heavy ? "crack" : "");
     cut.style.cssText =
@@ -715,7 +729,7 @@ function meet(list, first = false) {
   g.boss = g.encounter === "boss";
   const chapter = region().chapter;
   g.en = list.map((id) => {
-    const max = encounterHP(id, chapter);
+    const max = lesson && id === 4 ? 9 : encounterHP(id, chapter);
     return {
       id,
       max,
@@ -1054,7 +1068,9 @@ function hit(j) {
     xx = r.x + r.width / 2 - box.x,
     yy = r.y + r.height / 2 - box.y;
   const impactTime = punchLine(i, e, d, j, im, xx, yy, priorShield);
+  const combatState = g;
   setTimeout(() => {
+    if (combatState !== g) return;
     if (!g.en.length) win();
     else go("battle");
   }, impactTime);
@@ -1158,6 +1174,7 @@ function absorb(d, e) {
   return d;
 }
 function reaction(id, d, amount, n, count) {
+  flare(21,69,d>0?"hurt":"guard");
   const hurt = d > 0,
     soft = quiet.matches;
   const head = ui.querySelector(".top"),
@@ -1384,19 +1401,8 @@ function build() {
     scene.fog = new T.FogExp2(region().tint, 0.052);
     cam = new T.PerspectiveCamera(69, 1, 0.04, 50);
     scene.add(cam);
-    let tex = new T.TextureLoader().load(asset("tex.webp"));
-    tex.colorSpace = T.SRGBColorSpace;
-    tex.anisotropy = 4;
-    let mats = [0, 1, 2, 3].map((i) => {
-      let m = new T.TextureLoader().load(asset("w" + i + ".webp"));
-      m.colorSpace = T.SRGBColorSpace;
-      m.anisotropy = 4;
-      return new T.MeshLambertMaterial({ map: m, color: region().tint });
-    });
+    const { mats, wood, face, frame } = dressHall(T, loader, brick);
     let box = new T.BoxGeometry(),
-      wall = new T.MeshStandardMaterial({ map: tex }),
-      floor = new T.MeshStandardMaterial({ map: tex, color: 0xb893bd }),
-      wood = mats[3],
       lampMat = new T.MeshBasicMaterial({ color: 0xffcf67 });
     const chunks = new Map();
     function brick(m, x, y, z, w, h, d) {
@@ -1411,20 +1417,22 @@ function build() {
     lamp = new T.PointLight(0xffb059, 17, 9);
     cam.add(lamp);
     lamp.position.set(-0.72, -0.28, -0.48);
-    scene.add(new T.HemisphereLight(0xffe1fb, 0x964085, 1.55));
+
     for (let y = 0; y < width(); y++)
       for (let x = 0; x < width(); x++)
         if (tile(x, y) != "#") {
           let X = x * 4,
             Z = y * 4;
-          brick(mats[2], X, -0.11, Z, 4, 0.22, 4);
-          brick(mats[3], X, 3.93, Z, 4, 0.2, 4);
+          brick(mats[4], X, -0.11, Z, 4, 0.22, 4);
+          brick(mats[5], X, 3.93, Z, 4, 0.2, 4);
           for (let [dx, dz] of dirs) {
             if (tile(x + dx, y + dz) != "#") continue;
             let a = X + dx * 2,
               b = Z + dz * 2;
+            const wall = face(x,y,dx,dz);
+            if (pantryFX && wall === mats[2]) pantryFX.torch(a,b,dx,dz);
             brick(
-              mats[(x + y + dx + dz + 2) % 2],
+              wall,
               a,
               1.9,
               b,
@@ -1432,22 +1440,10 @@ function build() {
               3.8,
               dz ? 0.12 : 4,
             );
-            for (let h of [0.25, 3.4])
+            for (let h of [0.08, 3.73])
               brick(wood, a, h, b, dx ? 0.33 : 4, 0.17, dz ? 0.33 : 4);
           }
-          for (let side of [-1, 1]) {
-            brick(wood, X + side * 1.84, 1.9, Z + 1.84, 0.32, 3.8, 0.32);
-            brick(
-              wood,
-              X + side * 1.45,
-              3.32,
-              Z + 1.84,
-              0.25,
-              1.4,
-              0.27,
-            ).rotation.z = -side * 0.83;
-          }
-          brick(wood, X, 3.64, Z + 1.84, 4, 0.38, 0.35);
+          frame(X, Z);
           let c = tile(x, y);
           if (c === "G") {
             let horizontal = tile(x, y - 1) !== "#" || tile(x, y + 1) !== "#";
@@ -1496,6 +1492,7 @@ function build() {
               o.userData.open = g.keys >= region().need;
               o.userData.guard = loadProp("rival" + region().elite);
             }
+            if (c !== "T") pantryFX?.shadow(o);
             scene.add(o);
           }
         }
@@ -1534,7 +1531,7 @@ function view(t, handingOff = false) {
   );
   cam.rotation.y = (-(g.d - (moving?.rot || 0) * (1 - q)) * Math.PI) / 2;
   lamp.intensity = 18 + Math.sin(t / 181) * 1.5 + Math.sin(t / 61) * 0.45;
-  if (!moving && t - (renderer.last || 0) < 110) return;
+  if (!moving && t - (renderer.last || 0) < (pantryFX ? 33 : 110)) return;
   renderer.last = t;
   for (const o of scene.children)
     if (o.isSprite) {
@@ -1563,6 +1560,7 @@ function view(t, handingOff = false) {
         !g.done[o.userData.key] &&
         o.position.distanceTo(cam.position) > 2.1;
     }
+  pantryFX?.tick(t);
   renderer.render(scene, cam);
 }
 
@@ -1591,8 +1589,9 @@ function step(rot, reverse = false) {
   g.x += dx;
   g.y += dy;
   g.d = (g.d + rot + 4) % 4;
+  const walkingState = g;
   setTimeout(() => {
-    if (mode != "walk") return;
+    if (walkingState !== g || mode != "walk") return;
     if (moving?.ambush) view(moving.start + 300, true);
     moving = null;
     if (rot) explore();
@@ -2114,7 +2113,7 @@ function cook(i, practice = false, replace = -1, automatic = false) {
     practice,
     replace,
     lead: quiet.matches ? 0.06 : 1.15,
-    auto: automatic || (opt.auto && !practice),
+    auto: !lesson && (automatic || (opt.auto && !practice)),
     t: 0,
     hits: 0,
     n: 0,
@@ -2463,6 +2462,7 @@ function cancel() {
   else settings();
 }
 function command(k) {
+  if (lesson) return coachCommand(k);
   if ($("#studio")) {
     if (["ok", "esc", "start"].includes(k)) {
       unlock();
@@ -2680,7 +2680,7 @@ function loop(t) {
   last = t;
   poll(t);
   tickThumb(t);
-  if (mode === "story") readingTick(dt);
+  if (mode === "story" || lesson) readingTick(dt);
   if (mode === "shop") marketTick(t);
   tracks.forEach((a, i) => {
     let v =
@@ -2711,7 +2711,8 @@ function loop(t) {
       }
       return;
     }
-    m.t += dt / (opt.slow ? 2 : 1);
+    m.t += dt / (lesson ? 1.45 : opt.slow ? 2 : 1);
+    if (lesson) m.t = Math.min(m.t, 2.42);
     m.x = m.t / (m.cut ? 1.5 : 3.2);
     $("#needle").style.left = m.x * 100 + "%";
     if (!m.cut) {
@@ -2734,7 +2735,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     hush();
     tracks.forEach((a) => a.pause());
-    if (!modal && mini) settings();
+    if (!lesson && !modal && mini) settings();
   } else music(cur);
 });
 home();

@@ -1123,4 +1123,242 @@
   touch-action: pan-y;
 }
 
-#studio .playIntro {bottom:14%;right:50%;transform:translateX(50%);font-size:3.6cqh;white-space:nowrap}
+#studio .playIntro {
+  bottom: 14%;
+  right: 50%;
+  transform: translateX(50%);
+  font-size: 3.6cqh;
+  white-space: nowrap;
+}
+#apronGuide {
+  position: absolute;
+  inset: 0;
+  z-index: 85;
+  pointer-events: none;
+  font:
+    3cqh/1.12 A,
+    Georgia;
+  color: #39182a;
+}
+#leaveLesson {
+  position: absolute;
+  top: 1.3cqh;
+  right: 1.5cqw;
+  pointer-events: auto;
+  background: #35172a;
+  color: #ffeacc;
+  font-size: 2.65cqh;
+  border: 0.3cqh solid #fac56d;
+  padding: 0.9cqh 1.8cqh;
+}
+#mentor {
+  position: absolute;
+  width: 42cqw;
+  display: flex;
+  align-items: flex-end;
+  filter: drop-shadow(0 0.7cqh 0.55cqh #1c091a8f);
+}
+#mentor .guideNica {
+  width: 11cqw;
+  max-height: 21cqh;
+  object-fit: contain;
+  flex: none;
+  animation: guideArrive 0.24s ease-out;
+}
+#mentor .talk {
+  position: relative;
+  background: linear-gradient(135deg, #fff6dc, #ffdfa0);
+  border: 0.57cqh solid #3b1626;
+  box-shadow:
+    0 0 0 0.3cqh #efb662,
+    inset 0 0 2.1cqh #de98555e;
+  border-radius: 3.4cqh;
+  padding: 1.9cqh 1.5cqw;
+  text-align: left;
+  flex: 1;
+  margin: 0 0 2cqh 0.6cqw;
+  pointer-events: auto;
+}
+#mentor .talk:before {
+  content: "";
+  position: absolute;
+  left: -1.5cqh;
+  bottom: 3.5cqh;
+  background: #ffedc5;
+  width: 2.1cqh;
+  height: 2.1cqh;
+  border-left: 0.52cqh solid #3b1626;
+  border-bottom: 0.52cqh solid #3b1626;
+  rotate: 45deg;
+}
+#mentor strong {
+  display: block;
+  font-size: 2.65cqh;
+  letter-spacing: 0.03em;
+  color: #993518;
+  margin-bottom: 0.8cqh;
+}
+#mentor .phrase {
+  color: #32182a;
+  font:
+    3.1cqh/1.09 A,
+    Georgia;
+  text-shadow: none;
+  text-align: left;
+  cursor: pointer;
+}
+#mentor .phrase span:not(.said) {
+  opacity: 0;
+}
+#mentor .coachNext {
+  font-size: 2.9cqh;
+  margin-top: 1.35cqh;
+  padding: 0.85cqh 1.4cqw;
+  display: block;
+}
+#apronGuide[data-pos^="high"] #mentor {
+  top: 12%;
+}
+#apronGuide[data-pos^="low"] #mentor {
+  bottom: 12%;
+}
+#apronGuide[data-pos$="left"] #mentor {
+  left: 3%;
+}
+#apronGuide[data-pos$="right"] #mentor {
+  right: 3%;
+}
+#apronGuide[data-pos$="center"] #mentor {
+  left: 29%;
+}
+#apronGuide[data-pos="flank"] #mentor {
+  left: 2%;
+  top: 24%;
+  width: 34%;
+}
+#apronGuide[data-pos="flank"] .guideNica {
+  width: 8cqw;
+}
+#apronGuide[data-pos="middle"] {
+  background: #180f1bc9;
+}
+#apronGuide[data-pos="middle"] #mentor {
+  left: 25%;
+  width: 50%;
+  top: 33%;
+}
+#spotlight {
+  position: absolute;
+  border-radius: 1.8cqh;
+  border: 0.55cqh solid #ffdc55;
+  box-shadow:
+    0 0 0 0.28cqh #53202a,
+    0 0 2cqh #ffc84d,
+    0 0 0 260vmax #190d1f61;
+}
+#finger {
+  position: absolute;
+  translate: -50% -50%;
+  filter: drop-shadow(0 0.4cqh 0.2cqh #241128);
+}
+#finger:after {
+  display: block;
+  content: "";
+  height: 7cqh;
+  width: 6.5cqh;
+  clip-path: polygon(32% 0, 68% 0, 68% 48%, 100% 48%, 50% 100%, 0 48%, 32% 48%);
+  background: linear-gradient(#fff5b5, #ffc124 75%);
+  animation: pointGuide 0.78s ease-in-out infinite;
+}
+@keyframes pointGuide {
+  50% {
+    translate: 0 1.2cqh;
+  }
+}
+@keyframes guideArrive {
+  from {
+    translate: -2cqw 1cqh;
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #finger:after,
+  #mentor .guideNica {
+    animation: none;
+  }
+}
+#stage:has(#apronGuide) .top .end ~ button {
+  visibility: hidden;
+}
+#stage:has(#apronGuide) .top button {
+  visibility: hidden;
+}
+#stage:has(#apronGuide) #ui .focus {
+  outline: none;
+}
+#apronGuide[data-mode="arrange"][data-pos="high-left"] #mentor {
+  top: 6%;
+}
+#apronGuide[data-mode="arrange"][data-pos="high-right"] #mentor {
+  top: 6%;
+}
+#mentor .phrase span.said {
+  visibility: visible;
+}
+#apronGuide[data-mode="battle"][data-pos="flank"] #mentor {
+  top: 25%;
+  left: 1.5%;
+  width: 32%;
+}
+#apronGuide[data-mode="battle"][data-pos="flank"] .guideNica {
+  width: 7.5cqw;
+}
+#mentor .talk {
+  padding: 2cqh 1.2cqw;
+}
+#mentor .phrase {
+  font-size: 3.27cqh;
+}
+
+/* The scenery sits behind controls and never changes hit areas. */
+#atmosphere{
+ position:absolute;inset:0;pointer-events:none;overflow:hidden;
+ background:inherit;background-size:cover;background-position:center;
+}
+#atmosphere::before{
+ content:"";position:absolute;inset:0;
+ background:radial-gradient(ellipse at 50% 61%,transparent 29%,#1b092740 70%,#140722bf 110%),
+ linear-gradient(119deg, color-mix(in srgb,var(--accent) 34%,transparent),transparent 36%,color-mix(in srgb,var(--fog) 38%,transparent)),
+ linear-gradient(0deg,#13092299,transparent 45%);
+}
+#atmosphere i{
+ position:absolute;aspect-ratio:1;border-radius:75% 16%;
+ box-shadow:0 0 .75cqh var(--accent);
+ animation:motes 6s linear infinite;
+}
+@keyframes motes{
+ 0%{opacity:0;transform:translate(0,12cqh)}
+ 34%,67%{opacity:.8}
+ 100%{opacity:0;transform:translate(4cqw,-26cqh) rotate(270deg)}
+}
+#stage[data-ink] .foe .mon{
+ filter:drop-shadow(-.28cqh -.2cqh .09cqh var(--accent)) drop-shadow(.3cqh .15cqh .13cqh var(--air)) drop-shadow(.7cqh 1cqh .6cqh #240d2b8c);
+}
+#stage[data-ink] .foe::before{
+ background:radial-gradient(ellipse,#1a092bee 5%,#240a27aa 36%,transparent 71%);
+ bottom:8cqh;height:7cqh;transition:transform .27s,opacity .27s;
+}
+#stage[data-ink] .foe.acting::before{transform:translateY(2cqh) scale(1.14);opacity:.74}
+#stage[data-ink] .foe.protected .mon{filter:drop-shadow(0 0 1.2cqh #a5faff)}
+#stage[data-ink] .actor:is(.skillet,.buckler){filter:drop-shadow(0 -.26cqh .12cqh var(--accent)) drop-shadow(0 1cqh .8cqh #17092199)}
+#stage[data-ink] .card:is(.focus,.sel):enabled .face{
+ box-shadow:0 .6cqh #3e1c2a,0 1.7cqh 1.7cqh #160a22bf,0 0 1.45cqh var(--accent);
+}
+#stage[data-ink] .card:is(.focus,.sel):enabled .face::after{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(112deg,transparent 41%,#fff8d033 48%,#fffbe990 50%,transparent 56%) 100% 0/320% 100%;
+ animation:foil .77s ease-out both;
+}
+@keyframes foil{to{background-position:0 0}}
+.sparkFan i{width:3.6cqh;height:.46cqh;background:currentColor;box-shadow:0 0 .6cqh currentColor;position:absolute;clip-path:polygon(0 50%,75% 0,100% 50%,75% 100%)}
+@media(prefers-reduced-motion:reduce){#stage[data-ink] .face::after{display:none}}

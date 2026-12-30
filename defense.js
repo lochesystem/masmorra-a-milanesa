@@ -116,7 +116,9 @@ function defend(now = performance.now()) {
   const s = activeShot;
   if (!s || s.attempt != null || freezeDefense) return;
   let delta = (now - s.start) / s.speed - s.span;
+  if (lesson && delta > 0 && $("#pan")?.classList.contains("now")) delta = -70;
   if (delta >= -300 && delta <= 0) {
+    if (lesson && !judge(delta, opt.assist)) return;
     s.attempt = delta;
     s.ok = judge(delta, opt.assist);
     if (s.ok) {
@@ -152,9 +154,13 @@ function launch(im, id, span, n, total) {
     let b = node.children[1],
       obj = node.firstChild;
     const s = (activeShot = {
+      cancel: () => {
+        node.remove();
+        resolve(false);
+      },
       span,
       start: performance.now(),
-      speed: opt.slow ? 1.45 : 1,
+      speed: lesson ? 1.65 : opt.slow ? 1.45 : 1,
     });
     node.onpointerdown = (ev) => {
       ev.preventDefault();
@@ -165,6 +171,8 @@ function launch(im, id, span, n, total) {
       if (activeShot !== s) return node.remove();
       if (freezeDefense || document.hidden)
         return requestAnimationFrame(animate);
+      if (lesson && !s.ok && t - s.start > (span - 70) * s.speed)
+        s.start = t - (span - 70) * s.speed;
       const elapsed = (t - s.start) / s.speed,
         left = span - elapsed,
         f = Math.max(0, Math.min(1, 1 - left / Math.min(span, 690)));
@@ -222,6 +230,7 @@ function launch(im, id, span, n, total) {
   });
 }
 async function volley(e, j, d, foe, im, msg) {
+  const turnState = g;
   const p =
     e.id >= 6 && e.id < 18
       ? pattern(e)
@@ -239,8 +248,10 @@ async function volley(e, j, d, foe, im, msg) {
       await beat(900);
     } else
       ok = await launch(im, e.id, beats[n] - (beats[n - 1] || 0), n, count);
+    if (turnState !== g) return;
     if (ok) {
       g.parries++;
+      flare(32,57,"parry");
       cue(3, 1, 1.25);
       labelAt(
         33,
@@ -281,9 +292,11 @@ async function volley(e, j, d, foe, im, msg) {
       { duration: 370, fill: "both" },
     );
     await beat(370);
+    if (turnState !== g) return;
     let force = Math.min(5, 2 + count) + (g.dining?.i === 3 ? g.dining.v : 0);
     let hit = Math.max(0, force - e.shield);
     e.shield = Math.max(0, e.shield - force);
+    flare(x,y,"heavy");
     e.hp -= hit;
     if (e.hp <= 0) drop(e);
     labelAt(

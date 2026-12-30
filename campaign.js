@@ -52,7 +52,7 @@ function campaignStart(order) {
   enterRegion(regionById(g.route[0]));
 }
 function enterRegion(r) {
-  const m = dungeon(r, g.worldSeed);
+  const m = lesson ? lessonMap() : dungeon(r, g.worldSeed);
   Object.assign(g, {
     region: r.id,
     map: m,
@@ -74,6 +74,12 @@ function enterRegion(r) {
     hint: "",
     last: false,
   });
+  if (lesson) {
+    g.y = 6;
+    g.d = 0;
+    markSeen();
+    return go("walk");
+  }
   markSeen();
   if (g.order && !g.progress.length) go("orderIntro");
   else if (!g.order && r === regions[0]) story("intro", "training");
@@ -393,12 +399,13 @@ function landed() {
       return go("machine");
     default:
       g.encounter = "regular";
-      return meet(squad(c));
+      return lesson ? meet([4], true) : meet(squad(c));
   }
   explore();
 }
 let builtMap;
 function resetScene() {
+  pantryFX = null;
   if (scene) {
     const cache = new Set();
     scene.traverse((o) => {
@@ -423,7 +430,7 @@ function prop(c) {
     T: "object9",
     "+": "object10",
     G: g.keys >= region().need ? "rival" + region().elite : "object11",
-    A: sprite(squad("A")[0]),
+    A: sprite(lesson ? 4 : squad("A")[0]),
     F: "f41",
     D: sprite(squad("D")[0]),
     C: sprite(squad("C")[0]),
