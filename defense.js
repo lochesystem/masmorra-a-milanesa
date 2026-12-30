@@ -39,7 +39,7 @@ const specialMoves = [
   "Serviço de gala",
   "Talheres voadores",
 ];
-function pattern(e) {
+function classicPattern(e) {
   const i = e.id - 6,
     n = g.turn - 1,
     h = e.hp / e.max;
@@ -162,9 +162,12 @@ function launch(im, id, span, n, total, profile = null) {
     const [x, y] = point(im),
       node = document.createElement("div");
     node.className = "flight";
+    const bossIndex=roster.indexOf(id);
+    const magic=bossIndex>=0&&im.closest(".leader");
+    if(magic)bossMotion(im,bossIndex,n);
     node.innerHTML =
       '<div class="missile">' +
-      pic(ingredientArt(lootType(id)), "") +
+      (magic?spell(bossIndex,n):pic(ingredientArt(lootType(id)), "")) +
       '</div><button id="pan">Aparar</button>';
     stage.append(node);
     let b = node.children[1],
@@ -179,6 +182,11 @@ function launch(im, id, span, n, total, profile = null) {
       start: performance.now(),
       speed: lesson ? 1.65 : opt.slow ? 1.45 : 1,
     });
+    if(magic){
+      node.style.setProperty("--fire",finales[bossIndex][1]);
+      node.insertAdjacentHTML("beforeend",'<div class="priming" style="left:'+x+'%;top:'+y+'%">'+swirl([190,94,180,200,138,265,10,280,216,143,14,185][bossIndex])+'</div>');
+    }
+    let lastSpark=-1;
     node.onpointerdown = (ev) => {
       ev.preventDefault();
       if (freezeDefense) freeze(false);
@@ -200,13 +208,13 @@ function launch(im, id, span, n, total, profile = null) {
         x +
         (50 - x) * f -
         16 * block +
-        (id === 10 && n ? 19 : 0) * Math.sin(Math.PI * f) +
+        (magic&&!quiet.matches ? (n%2?-1:1)*(6+bossIndex%4*4) : id === 10 && n ? 19 : 0) * Math.sin(Math.PI * f) +
         "%";
       obj.style.top =
         y +
         (79 - y) * f -
         23 * block -
-        (quiet.matches ? 0 : 17) * Math.sin(Math.PI * f) +
+        (quiet.matches ? 0 : magic ? [8,22,-6,14][bossIndex%4] : 17) * Math.sin(Math.PI * f) +
         "%";
       obj.style.transform =
         "translate(-50%,-50%) scale(" +
@@ -214,6 +222,17 @@ function launch(im, id, span, n, total, profile = null) {
         ") rotate(" +
         (quiet.matches ? 0 : f * 285) +
         "deg)";
+      if(magic){
+        node.lastChild.style.opacity=f?0:.83;
+        if(!quiet.matches && f>0 && f<.96 && elapsed-lastSpark>47){
+          lastSpark=elapsed;
+          const spark=document.createElement("span");
+          spark.className="afterCast";
+          spark.style.cssText="left:"+obj.style.left+";top:"+obj.style.top+";width:"+(3+6*f)+"cqh";
+          node.insertBefore(spark,node.lastChild);
+          setTimeout(()=>spark.remove(),245);
+        }
+      }
       obj.style.visibility = f ? "visible" : "hidden";
       if (left <= 300 && !s.signaled) {
         if (!s.exhausted) sound(850, 0.1, 1100);
@@ -249,6 +268,7 @@ function launch(im, id, span, n, total, profile = null) {
                 ? "Aparar " + (n + 1) + "/" + total
                 : "Aparar";
       if (left > 0) return requestAnimationFrame(animate);
+      if(magic)paintHit("blast",s.ok?34:50,s.ok?56:72,s.ok?30:38,50*n,s.ok?0:162);
       activeShot = null;
       node.remove();
       resolve(s.ok ? (s.perfect ? 2 : 1) : 0);
@@ -289,7 +309,7 @@ async function volley(e, j, d, foe, im, msg) {
     if (ok) {
       const gold = ok === 2;
       if (!lesson) usePan(profile.cost);
-      if (gold) perfect = true;
+      if (gold){perfect = true;gearPerfect()}
       else if (profile.kind === "magic" && power > g.guard + g.crust + g.reduce)
         e.magicLeak = true;
       g.parries++;
@@ -338,6 +358,7 @@ async function volley(e, j, d, foe, im, msg) {
     await beat(370);
     if (turnState !== g) return;
     let force = Math.min(5, 2 + count) + (g.dining?.i === 3 ? g.dining.v : 0);
+    force+=g.tool===7?4:g.tool===1?-1:0;
     if (g.doubleReturn) {
       force *= 2;
       g.doubleReturn = false;

@@ -179,6 +179,7 @@ function hud() {
       ? "Guarda " + g.guard + (g.crust ? " • Crosta " + g.crust : "")
       : "$ " + g.gold + " · " + g.meals.length + "/3 pratos") +
     "</span><div class=end></div>" +
+    (mode==="walk"&&!lesson?btn(pic(g.tool?"tool"+g.tool:"pan1","","height:4cqh;vertical-align:middle")+" Build","loadout()","dark rackBtn"):"") +
     (mode === "walk"
       ? btn("Treinar", "g.rehearse=mode;go('training')", "dark")
       : "") +
@@ -347,7 +348,7 @@ function settings() {
             ) +
             (mode != "home" ? btn("Menu", "closePop();home()", "red") : ""),
         ) +
-        "<small>v0.3.8 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
+        "<small>v0.4.0 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
     ),
   );
 }
@@ -449,7 +450,7 @@ function render() {
     ? "url(" + asset("arena" + (region().chapter - 1) + ".webp") + ")"
     : "";
   if (renderer) {
-    renderer.domElement.hidden = mode != "walk";
+    renderer.domElement.hidden = mode != "walk" && mode !== "stash";
     renderer.last = 0;
   }
   warmDuel();
@@ -470,7 +471,7 @@ function render() {
   );
   syncHearing();
   ui.innerHTML = {
-    arrange: arrangeUI,
+    stash: stashUI, arrange: arrangeUI,
     bolinho: () =>
       panel(
         "Bolinho de arroz à milanesa",
@@ -496,9 +497,16 @@ function render() {
     won: receipt,
     lost: receipt,
   }[mode]();
+  if(mode==="stash" && renderer){
+    renderer.last=-Infinity;
+    view(performance.now(),true);
+    if(from==="walk") enterVault();
+  }
   tuneLight();
+
   if (mode === "story") beginReading();
   if (mode === "battle" || mode === "meal") stageFight(from);
+  finishGearRender();
   syncThumb();
   restoreFocus(previous);
 }
@@ -654,23 +662,10 @@ function punchLine(i, e, d, j, im, x, y, block) {
   function strike(n) {
     if (!im.isConnected) return;
     flare(...point(im), block >= d ? "guard" : heavy ? "heavy" : "cut");
-    const cut = document.createElement("div");
-    cut.className = "strike " + (heavy ? "crack" : "");
-    cut.style.cssText =
-      "left:" +
-      x +
-      "px;top:" +
-      y +
-      "px;rotate:" +
-      (heavy ? 0 : n % 2 ? 36 : -37) +
-      "deg";
-    cut.innerHTML = heavy
-      ? "<i></i>"
-      : '<svg viewBox="0 0 330 100"><path fill="#d93a1e" d="M0 85 Q138 -4 328 15 Q170 25 0 85"/><path fill="#ffe75f" d="M2 90 Q150 -9 328 15 Q150 30 2 90"/><path fill="white" d="M0 85 Q152 6 330 14 Q146 22 0 85"/><path fill="white" d="M44 89 Q133 45 206 37 Q154 40 44 89"/></svg>';
     if (!quiet.matches) {
-      fx.append(cut);
-      burst(x, y, heavy ? 23 : 8);
-      setTimeout(() => cut.remove(), 495);
+      const [cx,cy]=point(im);
+      if(heavy || g.tool!==2)paintHit(heavy?"blast":"slash",cx,cy,heavy?39:g.tool===12?59:48,n%2?100:-14,heavy?0:g.tool===12?0:123);
+      burst(x, y, heavy ? 18 : 6);
     }
     if (n === 0) {
       poseTo(
@@ -750,7 +745,7 @@ function meet(list, first = false) {
       for (const pose of ["hurt", "strike"])
         new Image().src = asset(pose + id + ".webp");
   cleanse();
-  resetPan();
+  g.proc={};resetPan();
   g.first = first;
   g.guard = 0;
   g.costs = [];
@@ -769,7 +764,7 @@ function meet(list, first = false) {
     };
   });
   g.crew = null;
-  if (g.boss && brigades[list[0]]) formBrigade(g.en[0]);
+  if (g.boss && brigades[list[0]]) {formBrigade(g.en[0]);new Image().src=asset("rage"+roster.indexOf(list[0])+".webp");}
   g.turn = 1;
   g.phase = 0;
   g.crust = g.guard = 0;
@@ -807,6 +802,7 @@ function turn(n = 0) {
   }
   if (hasEffect(g, "shock")) g.energy--;
   draw(5 + n);
+  if(g.turn===1) firstGear();
   panTurn();
   releaseCards();
   emergencyGuard();
@@ -884,7 +880,7 @@ function hands() {
       "actor " + (walk ? "lantern" : "buckler"),
       "left:-2%;bottom:-4%",
     ) +
-    pic("pan1", "actor skillet", "right:-2%;bottom:-6%;animation-delay:-1s") +
+    (g.tool || g.skin ? heldTool() : pic("pan1", "actor skillet", "right:-2%;bottom:-6%;animation-delay:-1s")) +
     (walk ? "<div class=glow></div>" : "")
   );
 }
@@ -893,7 +889,7 @@ function damage(i) {
     0,
     (i == 5 ? aim : i == 7 ? g.guard : cards[i]?.[3]) +
       g.power +
-      (g.firstBite || 0) -
+      (g.firstBite || 0) + toolBonus(i) -
       (g.crew?.weak || 0),
   );
 }
@@ -1068,6 +1064,7 @@ function hit(j) {
   if (cards[i][3] && !e) return;
   if (!g.costs.includes(cards[i][1])) g.costs.push(cards[i][1]);
   panCard(i);
+  const supportFX=gearCard(i,sel);
   if (guardCards.includes(i)) {
     g.defenses++;
     g.guard += g.guardBonus || 0;
@@ -1101,6 +1098,7 @@ function hit(j) {
       toast("Guarda +" + { 2: 5, 6: 6, 17: 8 }[i]);
     } else sound(380, 0.22, 760);
     go("battle");
+    if (supportFX) animateSupport();
     if ([2, 6, 17].includes(i)) liftPan();
     return;
   }
@@ -1124,6 +1122,7 @@ function hit(j) {
   )
     afflict(e, ailmentKeys[i - 20]);
   e.hp -= plan.loss;
+  toolStrike(e,i,plan.loss);
   e.shield = plan.shield;
   e.shell = plan.shell;
   if (d > 0) e.hits += cards[i][4] || 1;
@@ -1160,6 +1159,7 @@ function hit(j) {
   let box = stage.getBoundingClientRect(),
     xx = r.x + r.width / 2 - box.x,
     yy = r.y + r.height / 2 - box.y;
+  if(supportFX)animateSupport();
   const impactTime = punchLine(i, e, d, j, im, xx, yy, priorShield);
   const combatState = g;
   setTimeout(() => {
@@ -1172,7 +1172,7 @@ function win() {
   cleanse();
   g.crew = null;
   g.bag.push(...g.drops);
-  g.gold += 5;
+  g.gold += 5 + (hasCharm(3)?3:0);
   if (g.boss) return afterFight();
   g.offers = shuffle(cards.map((_, i) => i).slice(5, 28)).slice(0, 3);
   sound(540, 0.5, 1050);
@@ -1181,7 +1181,7 @@ function win() {
 function loot() {
   return panel(
     "Pedido atendido!",
-    row(g.drops.map(part).join(" ") + " · +5 moedas") +
+    row(g.drops.map(part).join(" ") + " · +" + (hasCharm(3) ? 8 : 5) + " moedas") +
       "<h2>Escolha uma carta</h2>" +
       row(g.offers.map((i) => card(i, "reward(" + i + ")")).join("")) +
       btn("Pular", "reward(-1)", "dark"),
@@ -1372,7 +1372,7 @@ async function enemyAction(e, j, d, foes) {
                 ? "Prato principal"
                 : moves[e.id][0];
   const msg = ui.querySelector(".msg");
-  msg.textContent = names[e.id] + " • " + title;
+  msg.textContent = names[e.id] + " • " + (furious(e)&&pattern(e).name||title);
   foe.classList.add("acting");
   prepareStrike(im, e, def);
   const count = e.id === 0 || d === 9 ? 3 : 1;
@@ -1498,7 +1498,8 @@ function build() {
   try {
     const T = THREE;
     const props = new Map(),
-      loader = new T.TextureLoader();
+      manager = new T.LoadingManager(),
+      loader = new T.TextureLoader(manager);
     function loadProp(name) {
       if (!props.has(name))
         props.set(
@@ -1513,7 +1514,17 @@ function build() {
     renderer.setPixelRatio(
       Math.min(1.25, devicePixelRatio, 960 / stage.clientWidth),
     );
-    stage.prepend(renderer.domElement);
+    const canvas=renderer.domElement;
+    canvas.style.opacity="0";
+    canvas.style.transition="opacity .26s";
+    manager.onLoad=()=>{
+      if(renderer?.domElement!==canvas)return;
+      renderer.last=-Infinity;
+      if(["walk","stash"].includes(mode))view(performance.now(),mode==="stash");
+      canvas.dataset.ready="yes";
+      canvas.style.opacity="1";
+    };
+    stage.prepend(canvas);
     scene = new T.Scene();
     scene.background = new T.Color(0x362040);
     scene.fog = new T.FogExp2(region().tint, 0.052);
@@ -1640,6 +1651,11 @@ function view(t, handingOff = false) {
     4 * (g.y - (moving?.dy || 0) * (1 - q)),
   );
   cam.rotation.y = (-(g.d - (moving?.rot || 0) * (1 - q)) * Math.PI) / 2;
+  if((mode==="stash"&&g.treasure?.approach)||moving?.cache){
+    const back=mode==="stash"?3.1:4-.9*q;
+    const dir=dirs[g.d];
+    cam.position.set(4*g.x-dir[0]*back,1.54,4*g.y-dir[1]*back);
+  }
   lamp.intensity = 18 + Math.sin(t / 181) * 1.5 + Math.sin(t / 61) * 0.45;
   if (!moving && t - (renderer.last || 0) < (pantryFX ? 33 : 110)) return;
   renderer.last = t;
@@ -1662,11 +1678,15 @@ function view(t, handingOff = false) {
         o.material.map = o.userData.guard;
         o.userData.open = true;
       }
+      if ("BJOU".includes(o.userData.kind) && !quiet.matches) {
+        o.material.color.setRGB(1.17+.18*Math.sin(t/245),1.08,.96);
+        o.position.y=.88+.035*Math.sin(t/275);
+      }
       if (o.userData.kind === "K" && !quiet.matches)
         o.position.y = 1.18 + 0.065 * Math.sin(t / 330);
       o.visible =
         !(g.cleared && o.userData.kind === "G") &&
-        !(handingOff && o.userData.key === pos()) &&
+        !((handingOff || mode==="stash") && o.userData.key === pos()) &&
         !g.done[o.userData.key] &&
         o.position.distanceTo(cam.position) > 2.1;
     }
@@ -1679,12 +1699,20 @@ function step(rot, reverse = false) {
   let [dx, dy] = rot ? [0, 0] : dirs[(g.d + (reverse ? 2 : 0)) % 4];
   let ahead = tile(g.x + dx, g.y + dy);
   if (!rot && ahead === "G") return atGate();
-  if (ahead == "#") return;
+  if (ahead == "#") {
+    if(!rot&&!reverse&&isSeam(pos()+dx+dy*width()))breakSeam();
+    return;
+  }
   const ambush =
     !rot &&
     ["A", "D", "C"].includes(ahead) &&
     !g.done[pos() + dx + dy * width()];
-  moving = { dx, dy, rot, ambush, start: performance.now() };
+  const cache=!rot&&!reverse&&"BJOU".includes(ahead)&&!g.done[pos()+dx+dy*width()];
+  moving = { dx, dy, rot, ambush, cache, start: performance.now() };
+  if(cache){
+    if(!quiet.matches)for(const el of ui.children)el.animate([{opacity:1},{opacity:0}],{duration:300,fill:"forwards"});
+    for(let i=0;i<4;i++)new Image().src=asset("coffer"+((ahead==="O"?8:ahead==="B"?0:4)+i)+".webp");
+  }
   if (ambush && !quiet.matches) {
     for (const id of squad(ahead))
       new Image().src = asset(sprite(id) + ".webp");
@@ -1703,9 +1731,10 @@ function step(rot, reverse = false) {
   setTimeout(() => {
     if (walkingState !== g || mode != "walk") return;
     if (moving?.ambush) view(moving.start + 300, true);
+    const approach=!!moving?.cache;
     moving = null;
     if (rot) explore();
-    else landed();
+    else landed(approach);
   }, 315);
 }
 function coin(n) {
@@ -2361,6 +2390,7 @@ function book() {
   pop(
     panel(
       "Caderno da Nica",
+      (!lesson ? btn("Minha build","loadout()","gold"):"") +
       "<p>" +
         g.deck.length +
         " cartas · " +
@@ -2462,6 +2492,7 @@ function controls() {
     ...(modal ? pause : ui).querySelectorAll("button:enabled,input"),
   ];
   if (modal) return items;
+  if(mode==="stash")return items;
   if (mode === "meal") return items.filter((el) => el.closest(".tray"));
   if (mode === "battle") {
     if (sel >= 0)
@@ -2527,6 +2558,7 @@ function nav(n) {
   if (!modal && mode === "walk")
     return step(n === -2 ? 0 : n === 2 ? 2 : Math.sign(n));
   if (!b) return;
+  if (modal && horizontal && pause.querySelector(".pack")) return focusAt((idx+n+a.length)%a.length);
   if (!modal && mode === "arrange") return deckNav(n, b);
   if (b.type === "range" && horizontal) {
     b.value = +b.value + n * 5;
@@ -2587,6 +2619,7 @@ function nav(n) {
   );
 }
 function cancel() {
+  if (!modal && mode==="stash") return leaveCache();
   if (!modal && mode === "machine") return leaveWorks();
   if (!modal && mode === "device") return explore();
   if (modal) return closePop();
@@ -2613,7 +2646,7 @@ function command(k) {
     return;
   }
   if (mode === "walk" && !modal && !moving) {
-    if (k === "t") return waitPulse();
+    if(k==="lt")return armory();if (k === "t") return waitPulse();
     if (k === "book") return atlas();
     if (k === "rt") {
       g.rehearse = mode;
@@ -2833,7 +2866,7 @@ function loop(t) {
     if (!a.volume && cur != i && !a.paused) a.pause();
   });
 
-  if (mode == "walk" && !modal) {
+  if ((mode == "walk" || mode==="stash") && !modal) {
     view(t);
   }
   if (mini && !modal && !document.hidden) {

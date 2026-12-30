@@ -21,6 +21,8 @@ for (let f of regions) {
       }
     let reachable = q.map((i) => a[i]).join("");
     assert.equal(reachable.split("K").length - 1, f.need);
+    for(const c of "BJOUR")assert.ok(reachable.includes(c),f.id+" seed "+s+" missing "+c);
+    assert.ok(dungeon(f,s).seams.every(i=>a[i]==="#"));
     assert.ok(
       reachable.includes("F") && [1, -1, w, -w].some((d) => seen.has(end + d)),
     );

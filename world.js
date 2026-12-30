@@ -151,9 +151,20 @@ function dungeon(region, seed) {
     let i = pick(free());
     grid[i] = code === "$" && region.chapter === 1 ? "+" : code;
   }
+  // Give side paths priority. Keep the gate, devices and critical path intact.
+  const ends = other.filter(i => grid[i] === "." && adj(i).length === 1);
+  for (const code of ["J","O","R","B","B","U"]) {
+    const candidates = ends.filter(i=>grid[i]===".");
+    const side = other.filter(i=>grid[i]===".");
+    const i=pick(candidates.length ? candidates : side.length ? side : free());
+    if (i != null) grid[i]=code;
+  }
   for (let i of empty()) if (adj(i).length === 1) grid[i] = "+";
   grid[start] = ".";
+  const seams=walls.filter(i=>grid[i]==="#" && adj(i).length>=2 && !adj(i).includes(end))
+    .sort((a,b)=>Math.abs(dist[adj(b)[0]]-dist[adj(b)[1]])-Math.abs(dist[adj(a)[0]]-dist[adj(a)[1]]));
   return {
+    seams:seams.slice(0,2),
     w,
     start,
     end,

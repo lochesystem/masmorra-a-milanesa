@@ -1,7 +1,7 @@
 // Costs are per projectile. The same profile powers the telegraph and resolution.
 const guardCards = [2, 6, 11, 17, 19, 25, 28];
 function panLimit() {
-  return (g.dining?.i === 8 ? 4 : 3) - (g.panPenalty === g.turn ? 1 : 0);
+  return (g.dining?.i === 8 ? 4 : 3) + (g.tool===1?1:g.tool===7?-1:0) - (g.panPenalty === g.turn ? 1 : 0);
 }
 function panLeft() {
   return g.panCharge ?? panLimit();
@@ -21,7 +21,7 @@ function panTurn() {
   else restorePan(broth ? 2 : 1);
 }
 function perfectWindow() {
-  return (opt.assist ? 83 : 55) + (g?.dining?.i === 9 ? g.dining.v : 0);
+  return (opt.assist ? 83 : 55) + (hasCharm(4)?10:0) + (g?.dining?.i === 9 ? g.dining.v : 0);
 }
 function incomingProfile(e) {
   const d = intent(e);

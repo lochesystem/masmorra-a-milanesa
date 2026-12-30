@@ -54,7 +54,7 @@ function tell(e) {
       : "⚔ " + hits + " × " + intent(e) / hits + " · Aparar";
   }
   return (
-    telegraph(e, label) +
+    telegraph(e, label) + furyMark(e) +
     (k
       ? '<span class="riskFx" style="--tone:' +
         ailments[k][1] +

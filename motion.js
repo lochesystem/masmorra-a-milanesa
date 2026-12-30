@@ -16,11 +16,12 @@ function actorFrame(e) {
     '<span class="mon" style="' +
     size +
     '">' +
-    pic(sprite(e.id), "foePose") +
+    pic(furious(e)?furyArt(e):sprite(e.id), "foePose") +
     "</span>"
   );
 }
 function poseTo(body, src, ms = 130) {
+  if(body.dataset.fury!=null)src=asset("rage"+body.dataset.fury+".webp");
   const old = body.lastElementChild;
   if (!old || old.getAttribute("src") === src) return;
   const next = new Image();
@@ -102,7 +103,7 @@ function stageFight(from) {
       saved.style.cssText = body.style.cssText;
       body.replaceWith(saved);
       body = saved;
-      if (!locked) poseTo(body, asset(sprite(e.id) + ".webp"), 155);
+      if (!locked) poseTo(body, asset((furious(e)?furyArt(e):sprite(e.id)) + ".webp"), 155);
     } else bodies.set(e, body);
     body.dataset.style = [
       "strut",
@@ -112,6 +113,7 @@ function stageFight(from) {
       "hovering",
       "prowl",
     ][e.id % 6];
+    if(e.leader){emote(body,roster.indexOf(e.id));body.dataset.boss=e.id;}
     body.style.animationDelay = (-(performance.now() + j * 830) % 2200) + "ms";
     if (!intro) return;
     const foe = body.closest(".foe");

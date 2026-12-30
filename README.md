@@ -76,3 +76,15 @@ Execute `node validate.cjs` para gerar mil sementes por região e checar acesso 
 Cada área tem cenário de combate, tonalidade, elite e objetivo próprios. Os corredores mantêm a grade de navegação e variam a arquitetura e os materiais por andar. Os perigos seguem o ciclo de esperar e avançar. As rotas ainda não garantem uma quantidade mínima de lutas comuns. Os inimigos novos usam ilustrações com animação por código e as famílias culinárias existentes. A trilha e os minigames aproveitam a edição anterior. A calibração em controle físico e partidas completas ainda está pendente.
 
 Licenças de Three.js e Alegreya em LICENSE-three e LICENSE-font.
+
+## Tesouros e segunda forma · 0.4.0
+
+Inicie uma expedição para gerar os novos desvios. Fora do tutorial, use o ícone da frigideira ou LT durante a exploração para ver seu equipamento. A aba Aparências mantém os acabamentos descobertos neste navegador. A habilidade vem da frigideira equipada na expedição.
+
+Ao chegar à metade da vida, cada chefe revela sua segunda forma. Observe os intervalos entre os golpes. Os ataques em área continuam exigindo guarda.
+
+Abra index.html através de um servidor estático. Execute `node validate.cjs` para verificar a geração dos mapas. A direção de arte e as metas de teste estão em DIRECAO-040.md.
+
+## Minha build · 0.4.3
+
+Toque em Build durante a exploração ou abra Caderno → Minha build na batalha. No controle, LT abre as frigideiras e dá acesso a Minha build. Navegue com esquerda e direita, confirme com A e role com cima e baixo. O resumo considera a habilidade equipada mesmo com outra aparência aplicada. Cartas separa o baralho da reserva e indica bônus fixos de equipamento. Mochila agrupa ingredientes e refeições. Coleção separa equipamentos da expedição e visuais salvos neste navegador.

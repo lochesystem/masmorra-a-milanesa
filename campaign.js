@@ -1,7 +1,7 @@
 const regionById = (id) => regions.find((r) => r.id === id),
   region = () => regionById(g.region);
 const width = () => g.map.w;
-const emblem = {
+const emblem = {B:"▣",J:"▣",O:"♛",R:"♥",U:"✦",
   K: "◆",
   G: "♜",
   T: "▲",
@@ -21,7 +21,7 @@ const dirs = [
 ];
 const pos = () => g.y * width() + g.x,
   tile = (x, y) => g.map.rows[y]?.[x] || "#";
-const labels = {
+const labels = {B:"Baú de madeira",J:"Baú de maré",O:"Tesouro vigiado",R:"Descansar",U:"Relicário",
   K: "Objetivo",
   G: "Portão",
   T: "Armadilha",
@@ -56,7 +56,7 @@ function enterRegion(r) {
   const m = lesson ? lessonMap() : dungeon(r, g.worldSeed);
   Object.assign(g, {
     region: r.id,
-    map: m,
+    map: m, opened:0, treasure:null, prizeGuard:false,
     x: 1,
     y: m.w - 2,
     d: m.rows[m.w - 3][1] === "#" ? 1 : 0,
@@ -147,6 +147,7 @@ function campUI() {
   );
 }
 function afterFight() {
+  if(g.prizeGuard){g.prizeGuard=false;g.encounter="regular";return visitCache("O",true)}
   if (g.encounter === "boss") g.bossBeaten = true;
   let r = region();
   if (g.order && g.encounter === "boss") return onward();
@@ -296,7 +297,7 @@ function atlas() {
             g.keys +
             "/" +
             region().need +
-            "</p><p>♜ Portão · ♨ Fogão</p><p>▲ Perigo · ! Luta</p><p>+ Suprimentos · $ Feira</p><p>★ Máquina de sobras</p><small>Semente " +
+            "</p><p>♜ Portão · ♨ Fogão</p><p>▲ Perigo · ! Luta</p><p>+ Suprimentos · $ Feira</p><p>★ Máquina · ▣ Baú · ♛ Guardião · ♥ Cura · ✦ Relíquia</p><small>Semente " +
             g.worldSeed +
             "</small>" +
             (lesson
@@ -331,19 +332,22 @@ function waitPulse() {
   sound(220);
   go("walk");
 }
-function walk() {
+function ensureHall() {
   if (builtMap !== g.map) {
     resetScene();
     build();
     builtMap = g.map;
   }
+}
+function walk() {
+  ensureHall();
   const [dx, dy] = dirs[g.d],
     k = pos() + dx + dy * width(),
     c = tile(g.x + dx, g.y + dy),
     r = region(),
-    trap = c === "T" && !g.done[k];
+    seam = isSeam(k),trap = c === "T" && !g.done[k];
   return (
-    hands() +
+    (seam ? seamArt():"")+ hands() +
     hud() +
     '<div class="navigator"><button onclick="atlas()">' +
     mapUI() +
@@ -354,17 +358,17 @@ function walk() {
     "</div>" +
     journey("hud") +
     '</div><div class="corner col" style="width:100%"><div class=tag>' +
-    (trap
+    (seam ? "Nica · Sinto um cheiro de especiarias…" : trap
       ? 'Espere para alternar o perigo<span class="padHint"> · Y</span>'
-      : taskHint()) +
+      : !lesson && "BJORU".includes(c) && !g.done[k] ? treasureHint(c) : taskHint()) +
     "</div>" +
     row(
       btn("↶", "step(-1)", "big") +
         btn(
-          c === "#" ? "Parede" : describe(c, k),
+          seam ? "Investigar" : c === "#" ? "Parede" : describe(c, k),
           "step(0)",
           "big gold",
-          c === "#",
+          c === "#" && !seam,
         ) +
         btn("↷", "step(1)", "big") +
         (trap ? btn("Esperar", "waitPulse()") : "") +
@@ -373,7 +377,7 @@ function walk() {
     "</div>"
   );
 }
-function landed() {
+function landed(approach=false) {
   let k = pos(),
     c = tile(g.x, g.y);
   markSeen();
@@ -381,6 +385,7 @@ function landed() {
   g.pulse++;
   if (c === "G") return atGate();
   if (g.done[k] || !labels[c]) return explore();
+  if ("BJORU".includes(c)) return visitCache(c,false,approach);
   if (c === "K" && g.region === "despensa") return collectCopper();
   g.done[k] = 1;
   switch (c) {
@@ -396,8 +401,9 @@ function landed() {
       if (!g.learned) {
         g.learned = true;
         toast("Treino • use Esperar antes do perigo");
-      } else if (unsafe) {
-        let d = region().act + 2;
+      } else if (!unsafe && !lesson) {g.gold+=3;toast("Desarmada · +3 moedas");cue(5,.5)}
+      else if (unsafe) {
+        let d = region().act + 2 - (hasCharm(1)?2:0);
         g.hp = Math.max(0, g.hp - d);
         cue(1);
         toast(region().risk + " • −" + d + " PV");
@@ -446,7 +452,7 @@ function resetScene() {
 function prop(c) {
   if (c === "K") return "object" + (region().chapter - 1);
   return {
-    T: "object9",
+    B:"coffer0",J:"coffer4",O:"coffer8",U:"coffer4",R:"f13",T: "object9",
     "+": "object10",
     G: g.keys >= region().need ? "rival" + region().elite : "object11",
     A: sprite(lesson ? 4 : squad("A")[0]),
