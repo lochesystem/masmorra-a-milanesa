@@ -443,6 +443,7 @@ const names = [
     "Barão Bolor",
     "Chef Mil-Folhas",
     ...cast,
+    ...pantry.map((p) => p[0]),
   ],
   parts = [
     "Alho",
@@ -669,13 +670,22 @@ function meet(list, first = false) {
   const chapter = region().chapter;
   g.en = list.map((id) => {
     const max = encounterHP(id, chapter);
-    return { id, max, hp: max, shield: 0, hits: 0 };
+    return {
+      id,
+      max,
+      hp: max,
+      shell: { 18: 10, 19: 3, 20: 1 }[id] || 0,
+      shield: id === 1 ? 5 : 0,
+      hits: 0,
+    };
   });
   g.turn = 1;
   g.phase = 0;
   g.crust = g.guard = 0;
   g.drops = [];
   g.buff = "";
+  g.dining = null;
+  g.firstBite = 0;
   g.extra = g.reduce = g.power = 0;
   g.discard = false;
   g.apron = false;
@@ -694,11 +704,37 @@ function turn(n = 0) {
   handSlot = aimSlot = 0;
   g.energy = 3 + (g.extra > 0 ? 1 : 0);
   if (g.extra > 0) g.extra--;
+  const meal = g.dining;
+  if (meal) {
+    if (meal.i === 0) g.guard += meal.v;
+    if (meal.i === 1) g.firstBite = meal.v;
+
+    if (meal.i === 4 && g.turn <= meal.v) n++;
+  }
   draw(5 + n);
-  g.notice = g.buff || "Acerte o dano exato para ganhar uma parte especial.";
+  g.notice =
+    (meal && [4, 5].includes(meal.i)
+      ? meal.v >= g.turn
+        ? (meal.i === 4 ? "+1 carta" : "+1 energia") +
+          " • " +
+          (meal.v - g.turn + 1) +
+          (meal.v === g.turn ? " turno restante" : " turnos restantes")
+        : ""
+      : g.turn > 1 && meal && [2, 6, 7].includes(meal.i)
+        ? ""
+        : g.buff) || "Acerte o dano exato para ganhar uma parte especial.";
   go("battle");
 }
 function intent(e) {
+  if (e.id >= 18)
+    return [
+      8,
+      7,
+      10,
+      e.hits ? 5 : 14,
+      g.en.length > 1 && g.turn % 2 ? -8 : 8,
+      8,
+    ][e.id - 18];
   if (e.id >= 6) return pattern(e).damage;
   let i = e.id;
   if (i == 1 && g.turn % 2 == 0) return -6;
@@ -718,7 +754,8 @@ function intent(e) {
   return [6, 8, 5, e.hits >= 2 ? 5 : 14, 6][i];
 }
 function tell(e) {
-  if (e.id >= 6) return warning(e);
+  if (e.id === 22 && intent(e) < 0) return "◆ Aliado +8";
+  if (e.id >= 6 && e.id < 18) return warning(e);
   let d = intent(e);
   return d < 0
     ? "◆ Guarda " + -d
@@ -742,7 +779,11 @@ function hands() {
   );
 }
 function damage(i) {
-  return (i == 5 ? aim : i == 7 ? g.guard : cards[i]?.[3]) + g.power;
+  return (
+    (i == 5 ? aim : i == 7 ? g.guard : cards[i]?.[3]) +
+    g.power +
+    (g.firstBite || 0)
+  );
 }
 function battle() {
   let i = g.hand[sel],
@@ -760,11 +801,19 @@ function battle() {
     '<div class="foes row">' +
     g.en
       .map((e, j) => {
-        let h = e.hp + e.shield - damage(i);
+        let plan = target ? strikePlan(e, i) : null,
+          h = target ? e.hp - plan.loss : 0;
         return btn(
           "<span class=intent>" +
             tell(e) +
             "</span>" +
+            (defenseHint(e)
+              ? "<span class=resist>" +
+                (target && e.id === 19 && e.shell
+                  ? "Camadas " + e.shell + " → " + plan.shell
+                  : defenseHint(e)) +
+                "</span>"
+              : "") +
             pic(
               sprite(e.id),
               "mon",
@@ -782,9 +831,12 @@ function battle() {
                   ? "★ " + parts[lootType(e.id) + 6]
                   : h < 0
                     ? "Excesso " + -h
-                    : Math.min(e.hp, h) +
+                    : h +
                       " PV" +
-                      (h > e.hp ? " ◆" + (h - e.hp) : ""))
+                      (plan.shield ? " ◆" + plan.shield : "") +
+                      (e.id === 18 && plan.shell
+                        ? " · Escudo " + plan.shell
+                        : ""))
               : "") +
             bar(e.hp, e.max) +
             "</span>",
@@ -797,7 +849,7 @@ function battle() {
     (g.discard
       ? "Escolha uma carta para descartar"
       : target
-        ? "Escolha o alvo · " + damage(i) + " de dano · B cancela"
+        ? "Escolha o alvo · " + damage(i) + " de dano antes da defesa"
         : g.notice + " · Risco: −" + total + " PV") +
     '</div><div class="hand row">' +
     g.hand
@@ -910,16 +962,20 @@ function hit(j) {
     go("battle");
     return;
   }
-  let priorShield = e.shield;
-  let d = damage(i);
+  let plan = strikePlan(e, i),
+    d = plan.raw,
+    priorShield = d - plan.loss;
+  const cracked = e.shell && !plan.shell;
   g.power = 0;
+  g.firstBite = 0;
   if (i == 7) g.guard = 0;
   if (i == 11) g.guard += 4;
   if (i == 19) g.guard += 3;
   if (i == 12) draw(1);
-  e.hp -= Math.max(0, d - e.shield);
-  e.shield = Math.max(0, e.shield - d);
-  e.hits += cards[i][4] || 1;
+  e.hp -= plan.loss;
+  e.shield = plan.shield;
+  e.shell = plan.shell;
+  if (d > 0) e.hits += cards[i][4] || 1;
   if (e.hp <= 0) {
     if (i == 1) g.guard += Math.min(6, -e.hp);
     drop(e);
@@ -932,7 +988,11 @@ function hit(j) {
   g.notice =
     e.hp <= 0
       ? "Na mochila • " + parts[lootType(e.id) + (e.hp == 0 ? 6 : 0)]
-      : "Dano " + d + " • " + names[e.id];
+      : (cracked ? "Defesa quebrada! • " : "") +
+        "Dano " +
+        plan.loss +
+        " • " +
+        names[e.id];
   locked = true;
 
   let im = document.querySelectorAll(".mon")[j],
@@ -1124,21 +1184,23 @@ async function enemyAction(e, j, d, foes) {
     im = foe.querySelector(".mon"),
     def = d < 0;
   const target =
-    def && e.id === 4 && g.en[(j + 1) % foes.length].hp > 0
+    def && (e.id === 4 || e.id === 22) && g.en[(j + 1) % foes.length].hp > 0
       ? (j + 1) % foes.length
       : j;
   const title =
-    e.id >= 6
-      ? specialMoves[e.id - 6]
-      : def
-        ? target === j
-          ? "Levantar guarda"
-          : "Proteger " + names[g.en[target].id]
-        : !d
-          ? "Discussão na cozinha"
-          : d === 18
-            ? "Prato principal"
-            : moves[e.id][0];
+    e.id >= 18 && !def
+      ? pantry[e.id - 18][3]
+      : e.id >= 6 && e.id < 18
+        ? specialMoves[e.id - 6]
+        : def
+          ? target === j
+            ? "Levantar guarda"
+            : "Proteger " + names[g.en[target].id]
+          : !d
+            ? "Discussão na cozinha"
+            : d === 18
+              ? "Prato principal"
+              : moves[e.id][0];
   const msg = ui.querySelector(".msg");
   msg.textContent = names[e.id] + " • " + title;
   foe.classList.add("acting");
@@ -1663,18 +1725,39 @@ function sell() {
 }
 
 const recipes = [
-  ["Casquinha ao bafo", "01", 6, [4, 8, 12], "guarda"],
-  ["Pato à paisana", "03", 7, [3, 5, 8], "de dano no primeiro golpe"],
-  ["Gelatina de respeito", "24", 8, [3, 5, 8], "PV"],
-  ["Espetinho suspeito", "14", 9, [2, 4, 6], "de redução de dano"],
-  ["Terrine trêmula", "23", 10, [1, 2, 3], "cartas extras"],
-  ["Risoto sem arroz", "04", 11, [1, 2, 3], "turnos com energia extra"],
-  ["Caldo improvisado", "", 14, [2, 4, 6], "guarda"],
-  ["Masmorra à Milanesa", "", 5, [3, 6, 9], "crosta explosiva"],
+  ["Casquinha ao bafo", "01", 6, [4, 6, 8], "de guarda por turno"],
+  ["Pato à paisana", "03", 7, [3, 5, 7], "de dano no 1º ataque de cada turno"],
+  ["Gelatina de respeito", "24", 8, [10, 16, 22], "PV de cura imediata"],
+  ["Espetinho suspeito", "14", 9, [4, 6, 9], "de dano por contra-ataque"],
+  [
+    "Terrine trêmula",
+    "23",
+    10,
+    [3, 5, 7],
+    "turnos com +1 carta e +1 energia inicial",
+  ],
+  ["Risoto sem arroz", "04", 11, [3, 5, 7], "turnos com +1 energia"],
+  ["Caldo improvisado", "", 14, [8, 12, 16], "de guarda inicial"],
+  [
+    "Masmorra à Milanesa",
+    "",
+    5,
+    [12, 18, 24],
+    "de crosta • causa 3 ao quebrar",
+  ],
 ];
 function desc([i, q]) {
   let [n, , f, a, d] = recipes[i];
-  return pic("f" + f) + " " + n + " · +" + a[q] + " " + d;
+  return (
+    pic("f" + f) +
+    " " +
+    n +
+    " · +" +
+    a[q] +
+    " " +
+    d +
+    (i === 2 && g.hp === 48 ? " (vida cheia)" : "")
+  );
 }
 function meal() {
   return panel(
@@ -1683,11 +1766,14 @@ function meal() {
       g.en
         .map(
           (e) =>
-            "<div class=col>" +
+            "<div class='col scouting'>" +
             pic(sprite(e.id), "", "height:17cqh") +
             names[e.id] +
             " · " +
             tell(e) +
+            "<small>" +
+            defenseHint(e) +
+            "</small>" +
             "</div>",
         )
         .join(""),
@@ -1697,29 +1783,38 @@ function meal() {
         ? "Apare todos os arremessos para revidar. Use Guarda contra pressão."
         : g.en.some((e) => e.id == 3)
           ? "Acerte dois golpes no pato para abrir a válvula."
-          : "Escolha um prato para esta luta.") +
+          : g.meals.length
+            ? "Coma um prato agora ou guarde para outra luta."
+            : "Sem pratos. Combine dois ingredientes no fogão.") +
       "</p>" +
-      g.meals.map((m, i) => btn(desc(m), "eat(" + i + ")", "cream")).join("") +
+      g.meals
+        .map((m, i) =>
+          btn(
+            desc(m),
+            "eat(" + i + ")",
+            "cream serving",
+            m[0] === 2 && g.hp >= 48,
+          ),
+        )
+        .join("") +
       btn("Lutar sem comer", "eat(-1)"),
   );
 }
 function eat(j) {
-  let more = 0;
   if (j >= 0) {
     let [i, q] = g.meals.splice(j, 1)[0],
       [n, , , a, d] = recipes[i],
       v = a[q];
     g.buff = n + " +" + v + " " + d;
     g.used.push(g.buff);
-    if (i == 0 || i == 6) g.guard = v;
-    if (i == 1) g.power = v;
+    g.dining = { i, v };
+    if (i === 6) g.guard = v;
     if (i == 2) g.hp = Math.min(48, g.hp + v);
-    if (i == 3) g.reduce = v;
-    if (i == 4) more = v;
+    if (i === 4) g.extra = 1;
     if (i == 5) g.extra = v;
     if (i == 7) g.crust = v;
   }
-  turn(more);
+  turn();
 }
 function recipe() {
   let k = g.picks
@@ -1956,7 +2051,7 @@ function cook(i, practice = false, replace = -1) {
 }
 function tap() {
   let m = mini;
-  if (!m || m.ball || modal) return;
+  if (!m || modal) return;
   if (m.cut) cue(0, 0.75, 1.3);
   else sound(560, 0.18, 110);
   if (!m.cut)
@@ -2073,134 +2168,6 @@ function book() {
         btn("Voltar", "closePop()"),
     ),
   );
-}
-const prizes = ["$ 8", "Carta", "Tempero", "Rara", "$ 12"],
-  pins = [];
-for (let r = 0; r < 7; r++)
-  for (let i = 0; i < 5 + (r % 2); i++)
-    pins.push([50 + i * 100 - (r % 2) * 50, 65 + r * 47]);
-function machine() {
-  setTimeout(board, 0);
-  return panel(
-    "Máquina de sobras",
-    row(
-      btn("◀", "pickSlot(-1)") + part(g.bag[g.slot]) + btn("▶", "pickSlot(1)"),
-    ) +
-      '<canvas width=500 height=415 id=board style="height:50cqh;border-radius:1cqh;background:#412337"></canvas>' +
-      row(
-        prizes
-          .map((_, i) =>
-            btn(
-              i + 1,
-              "g.entry=" + i + ";render()",
-              g.entry == i ? "gold" : "",
-            ),
-          )
-          .join(""),
-      ) +
-      row(
-        btn("Soltar", "release()") + btn("Guardar e sair", "explore()", "dark"),
-      ),
-  );
-}
-function pickSlot(n) {
-  g.slot = (g.slot + n + g.bag.length) % g.bag.length;
-  render();
-}
-function board() {
-  let el = $("#board");
-  if (!el) return;
-  let c = el.getContext("2d");
-  c.clearRect(0, 0, 500, 415);
-  function dot(x, y, r, k) {
-    c.beginPath();
-    c.arc(x, y, r, 0, 7);
-    c.fillStyle = k;
-    c.fill();
-  }
-  for (let [x, y] of pins) {
-    dot(x, y, 8, "#201722");
-    dot(x, y - 2, 6, "#d18e52");
-    dot(x - 1, y - 4, 3, "#ffedb2");
-  }
-  let b = mini?.ball || { x: 50 + g.entry * 100, y: 20 };
-  dot(b.x, b.y, 12, "#ffd56a");
-  c.textAlign = "center";
-  c.font = "bold 20px Georgia";
-  prizes.forEach((s, i) => {
-    c.fillStyle = "#ffdca2";
-    c.fillText(s, i * 100 + 50, 400);
-    c.fillRect(i * 100, 365, 3, 50);
-  });
-}
-function release() {
-  if (mini) return;
-  mini = {
-    ball: { x: 50 + g.entry * 100, y: 20, vx: rand() * 90 - 45, vy: 0 },
-    t: 0,
-  };
-  ui.querySelectorAll("button").forEach((b) => (b.disabled = true));
-}
-function physics(dt) {
-  let m = mini,
-    b = m.ball;
-  m.t += dt;
-  while (m.t >= 1 / 120) {
-    m.t -= 1 / 120;
-    b.vy += 6;
-    b.y += b.vy / 120;
-    b.x += b.vx / 120;
-    if (b.x < 12 || b.x > 488) {
-      b.vx *= -0.7;
-      b.x = Math.max(12, Math.min(488, b.x));
-    }
-    for (let [x, y] of pins) {
-      let u = b.x - x,
-        v = b.y - y,
-        d = Math.hypot(u, v);
-      if (d < 20 && d) {
-        u /= d;
-        v /= d;
-        let dot = u * b.vx + v * b.vy;
-        if (dot < 0) {
-          sound(470 + y, 0.08, 720);
-          b.vx -= 1.47 * dot * u;
-          b.vy -= 1.47 * dot * v;
-          if (Math.abs(b.vx) < 10) b.vx += 26;
-        }
-        b.x = x + u * 20;
-        b.y = y + v * 20;
-      }
-    }
-  }
-  board();
-  if (b.y > 377) {
-    let j = Math.min(4, Math.floor(b.x / 100));
-    g.bag.splice(g.slot, 1);
-    if (j == 0 || j == 4) g.gold += j ? 12 : 8;
-    if (j == 1) g.deck.push(5 + Math.floor(rand() * 15));
-    if (j == 2) g.spice = 1;
-    if (j == 3) g.bag.push(6 + Math.floor(rand() * 5));
-    mini = null;
-    explore();
-    pop(
-      panel(
-        "A máquina arrotou!",
-        prizes[j] +
-          (j == 1
-            ? " · " + cards[g.deck.at(-1)][0]
-            : j == 2
-              ? " · janela perfeita maior"
-              : j == 3
-                ? " · " + parts[g.bag.at(-1)]
-                : ""),
-      ),
-    );
-    pause
-      .querySelector("section")
-      .insertAdjacentHTML("beforeend", btn("Receber", "closePop()"));
-    focusAt(0);
-  }
 }
 function finish(ok) {
   if (ok) {
@@ -2378,6 +2345,7 @@ function nav(n) {
   );
 }
 function cancel() {
+  if (!modal && mode === "machine") return leaveWorks();
   if (!modal && mode === "device") return explore();
   if (modal) return closePop();
   if (mode == "battle" && sel >= 0) {
@@ -2619,7 +2587,6 @@ function loop(t) {
     view(t);
   }
   if (mini && !modal && !document.hidden) {
-    if (mini.ball) return physics(dt);
     let m = mini;
     m.t += dt / (opt.slow ? 2 : 1);
     m.x = m.t / (m.cut ? 1.5 : 3.2);

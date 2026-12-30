@@ -407,11 +407,12 @@ function landed() {
       return go("shop");
     case "P":
       g.slot = 0;
-      g.entry = 2;
+      g.pipes = null;
+      delete g.done[k];
       return go("machine");
     default:
       g.encounter = "regular";
-      return meet({ A: [0, 1], D: [2, 0], C: [3, 4] }[c]);
+      return meet(squad(c));
   }
   explore();
 }
@@ -441,10 +442,10 @@ function prop(c) {
     T: "object9",
     "+": "object10",
     G: g.keys >= region().need ? "rival" + region().elite : "object11",
-    A: "a0",
+    A: sprite(squad("A")[0]),
     F: "f12",
-    D: "a2",
-    C: "a3",
+    D: sprite(squad("D")[0]),
+    C: sprite(squad("C")[0]),
     P: "f15",
     $: "f14",
   }[c];

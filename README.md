@@ -1,5 +1,12 @@
 # Masmorra à Milanesa · A última mesa
-## Campanha 0.2.3
+## Campanha 0.2.4
+
+Coco César e Jerimuniz perdem a defesa com Pancada ou Rolo. Espetinho remove as três camadas de Dom Cebolino e atravessa o desvio de Alcachop após a primeira espetada. Ataque Malaguetão para esfriar seu golpe. Gorgonzaldo protege o aliado nos turnos ímpares. Contra-ataques atravessam essas defesas naturais, mas respeitam a guarda temporária.
+
+A Casquinha renova a guarda, o Pato fortalece o primeiro ataque de cada turno e o Espetinho melhora os contra-ataques. Terrine e Risoto têm duração limitada. Confira o efeito de cada prato no Caderno.
+
+A Máquina de sobras troca uma parte por 12 moedas, uma carta Rolo ou um Risoto perfeito. Escolha o prêmio e gire os canos com toque ou A até o vapor chegar à saída. Dica marca a próxima peça. Sair antes da conexão preserva a parte e permite voltar. Cada máquina só entrega um prêmio.
+
 
 Os inimigos comuns começam com 28 a 38 PV e ganham 2 PV por andar. Elites têm de 46 a 98 PV. Os chefes têm 96, 132 e 174 PV. Combates salvos preservam a vida atual e máxima até o próximo encontro.
 

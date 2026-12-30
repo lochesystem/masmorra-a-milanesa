@@ -3,13 +3,19 @@
 const commonHP = [28, 34, 30, 38, 32];
 const specialHP = [46, 52, 58, 96, 66, 72, 78, 132, 84, 90, 98, 174];
 function encounterHP(id, chapter) {
+  if (id >= 18) return pantry[id - 18][1] + 2 * (chapter - 1);
   if (id === 5) return 65; // Legacy Chef. Campaign bosses use 9, 13, 17.
   if (id >= 6) return specialHP[id - 6];
   return commonHP[id] + 2 * (chapter - 1);
 }
 const lootType = (id) =>
-  id < 6 ? id : [0, 4, 3, 3, 1, 4, 1, 1, 5, 2, 3, 5][id - 6];
-const sprite = (id) => (id < 6 ? "a" + id : "rival" + (id - 6));
+  id >= 18
+    ? pantry[id - 18][2]
+    : id < 6
+      ? id
+      : [0, 4, 3, 3, 1, 4, 1, 1, 5, 2, 3, 5][id - 6];
+const sprite = (id) =>
+  id >= 18 ? "foe" + (id - 18) : id < 6 ? "a" + id : "rival" + (id - 6);
 const specialMoves = [
   "Estouro da rolha",
   "Azeitona expressa",
@@ -183,7 +189,10 @@ function launch(im, id, span, n, total) {
         left <= (opt.assist ? 154 : 110) ? "now" : left <= 300 ? "soon" : "";
       const windowMs = opt.assist ? 154 : 110;
       b.style.setProperty("--p", Math.min(100, 100 * f) + "%");
-      b.style.setProperty("--gate", 100 * (1 - windowMs / Math.min(span, 690)) + "%");
+      b.style.setProperty(
+        "--gate",
+        100 * (1 - windowMs / Math.min(span, 690)) + "%",
+      );
       obj.classList.toggle("glint", left <= windowMs);
       b.textContent =
         s.attempt != null
@@ -192,7 +201,9 @@ function launch(im, id, span, n, total) {
             : "Cedo!"
           : b.className === "now"
             ? "Agora!"
-            : total > 1 ? "Aparar " + (n+1) + "/" + total : "Aparar";
+            : total > 1
+              ? "Aparar " + (n + 1) + "/" + total
+              : "Aparar";
       if (left > 0) return requestAnimationFrame(animate);
       activeShot = null;
       node.remove();
@@ -203,7 +214,7 @@ function launch(im, id, span, n, total) {
 }
 async function volley(e, j, d, foe, im, msg) {
   const p =
-    e.id >= 6
+    e.id >= 6 && e.id < 18
       ? pattern(e)
       : { times: e.id === 0 ? [1050, 1700, 2540] : [1150] };
   const beats = p.area ? [1000] : p.times,
@@ -265,7 +276,7 @@ async function volley(e, j, d, foe, im, msg) {
       { duration: 370, fill: "both" },
     );
     await beat(370);
-    let force = Math.min(5, 2 + count);
+    let force = Math.min(5, 2 + count) + (g.dining?.i === 3 ? g.dining.v : 0);
     let hit = Math.max(0, force - e.shield);
     e.shield = Math.max(0, e.shield - force);
     e.hp -= hit;
