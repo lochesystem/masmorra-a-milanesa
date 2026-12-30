@@ -390,6 +390,7 @@ function go(m) {
   render();
 }
 function render() {
+  const from = mode;
   const previous =
     mode === g.mode ? controls()[idx]?.getAttribute("onclick") : null;
   mode = g.mode;
@@ -433,6 +434,7 @@ function render() {
     won: receipt,
     lost: receipt,
   }[mode]();
+  if (mode === "battle" || mode === "meal") stageFight(from);
   restoreFocus(previous);
 }
 const names = [
@@ -594,7 +596,7 @@ function punchLine(i, e, d, j, im, x, y, block) {
       setTimeout(() => cut.remove(), 495);
     }
     if (n === 0) {
-      if (e.id < 6) im.src = hurtSprites[e.id].src;
+      if (e.id < 6) poseTo(im, hurtSprites[e.id].src, 75);
       cue(heavy ? 1 : 0, 1, i === 5 ? 1.2 : 1);
       if (block > 0 || e.id === 1 || e.id === 3)
         cue(3, 0.65, e.id === 1 ? 1.16 : 0.86);
@@ -692,7 +694,9 @@ function meet(list, first = false) {
   g.draw = first ? [...g.deck].reverse() : shuffle([...g.deck]);
   g.hand = [];
   g.bin = [];
-  first ? eat(-1) : go("meal");
+  first || (!g.meals.length && g.encounter === "regular" && mode === "walk")
+    ? eat(-1)
+    : go("meal");
 }
 function draw(n) {
   while (n--) {
@@ -785,16 +789,7 @@ function damage(i) {
     (g.firstBite || 0)
   );
 }
-function battle() {
-  let i = g.hand[sel],
-    target = cards[i]?.[3],
-    total = Math.max(
-      0,
-      g.en.reduce((s, e) => s + Math.max(0, intent(e)), 0) -
-        g.reduce -
-        g.guard -
-        g.crust,
-    );
+function rivals(i, target) {
   return (
     hands() +
     hud() +
@@ -814,15 +809,7 @@ function battle() {
                   : defenseHint(e)) +
                 "</span>"
               : "") +
-            pic(
-              sprite(e.id),
-              "mon",
-              g.boss
-                ? "height:43cqh;width:40cqw"
-                : g.en.length > 2
-                  ? "width:21cqw"
-                  : "",
-            ) +
+            actorFrame(e) +
             "<span class=name>" +
             eLabel(e) +
             (target
@@ -842,10 +829,26 @@ function battle() {
             "</span>",
           "hit(" + j + ")",
           "foe",
+          mode === "meal",
         );
       })
       .join("") +
-    '</div><div class="tag msg">' +
+    "</div>"
+  );
+}
+function battle() {
+  let i = g.hand[sel],
+    target = cards[i]?.[3],
+    total = Math.max(
+      0,
+      g.en.reduce((s, e) => s + Math.max(0, intent(e)), 0) -
+        g.reduce -
+        g.guard -
+        g.crust,
+    );
+  return (
+    rivals(i, target) +
+    '<div class="tag msg">' +
     (g.discard
       ? "Escolha uma carta para descartar"
       : target
@@ -1204,7 +1207,7 @@ async function enemyAction(e, j, d, foes) {
   const msg = ui.querySelector(".msg");
   msg.textContent = names[e.id] + " • " + title;
   foe.classList.add("acting");
-  if (e.id < 6) im.src = asset("b" + (def && e.id === 1 ? 7 : e.id) + ".webp");
+  prepareStrike(im, e, def);
   const count = e.id === 0 || d === 9 ? 3 : 1;
   if (!quiet.matches)
     im.animate(
@@ -1241,10 +1244,7 @@ async function enemyAction(e, j, d, foes) {
     await volley(e, j, d, foe, im, msg);
   }
   await beat(760);
-  im.getAnimations()
-    .filter((a) => !a.animationName)
-    .forEach((a) => a.cancel());
-  im.src = asset(sprite(e.id) + ".webp");
+  settle(im, e);
   foe.classList.remove("acting");
   foe.querySelector(".intent").textContent = "✓";
   if (e.hp <= 0) foe.style.opacity = "0";
@@ -1463,7 +1463,7 @@ function build() {
     renderer = null;
   }
 }
-function view(t) {
+function view(t, handingOff = false) {
   if (!renderer) return;
   let w = stage.clientWidth,
     h = stage.clientHeight;
@@ -1476,7 +1476,7 @@ function view(t) {
     cam.updateProjectionMatrix();
   }
   let p = moving ? Math.min(1, (t - moving.start) / 300) : 1,
-    q = p * p * (3 - 2 * p);
+    q = p * p * (3 - 2 * p) * (moving?.ambush ? 1 - approachDistance / 4 : 1);
   cam.position.set(
     4 * (g.x - (moving?.dx || 0) * (1 - q)),
     1.54 + 0.05 * Math.sin(Math.PI * p),
@@ -1509,6 +1509,7 @@ function view(t) {
         o.position.y = 1.18 + 0.065 * Math.sin(t / 330);
       o.visible =
         !(g.cleared && o.userData.kind === "G") &&
+        !(handingOff && o.userData.key === pos()) &&
         !g.done[o.userData.key] &&
         o.position.distanceTo(cam.position) > 2.1;
     }
@@ -1521,13 +1522,28 @@ function step(rot) {
   let ahead = tile(g.x + dx, g.y + dy);
   if (!rot && ahead === "G") return atGate();
   if (ahead == "#") return;
-  moving = { dx, dy, rot, start: performance.now() };
+  const ambush =
+    !rot &&
+    ["A", "D", "C"].includes(ahead) &&
+    !g.done[pos() + dx + dy * width()];
+  moving = { dx, dy, rot, ambush, start: performance.now() };
+  if (ambush && !quiet.matches) {
+    for (const id of squad(ahead))
+      new Image().src = asset(sprite(id) + ".webp");
+    ui.querySelectorAll(".navigator,.corner").forEach((el) =>
+      el.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 275,
+        fill: "forwards",
+      }),
+    );
+  }
   sound(115, 0.16, 50);
   g.x += dx;
   g.y += dy;
   g.d = (g.d + rot + 4) % 4;
   setTimeout(() => {
     if (mode != "walk") return;
+    if (moving?.ambush) view(moving.start + 300, true);
     moving = null;
     if (rot) explore();
     else landed();
@@ -1760,44 +1776,39 @@ function desc([i, q]) {
   );
 }
 function meal() {
-  return panel(
-    g.boss ? names[g.en[0].id] : "Antes da briga",
+  const hint = g.boss
+    ? "Apare os arremessos. Use Guarda contra pressão."
+    : g.en.some((e) => e.id === 3)
+      ? "Acerte o pato duas vezes para aliviar a pressão."
+      : g.meals.length
+        ? "Escolha um prato para esta luta"
+        : "Combine dois ingredientes no fogão para levar um prato.";
+  return (
+    rivals() +
+    '<div class="tray"><div class="tag">' +
+    hint +
+    "</div>" +
     row(
-      g.en
-        .map(
-          (e) =>
-            "<div class='col scouting'>" +
-            pic(sprite(e.id), "", "height:17cqh") +
-            names[e.id] +
-            " · " +
-            tell(e) +
-            "<small>" +
-            defenseHint(e) +
-            "</small>" +
-            "</div>",
-        )
-        .join(""),
-    ) +
-      "<p>" +
-      (g.boss
-        ? "Apare todos os arremessos para revidar. Use Guarda contra pressão."
-        : g.en.some((e) => e.id == 3)
-          ? "Acerte dois golpes no pato para abrir a válvula."
-          : g.meals.length
-            ? "Coma um prato agora ou guarde para outra luta."
-            : "Sem pratos. Combine dois ingredientes no fogão.") +
-      "</p>" +
       g.meals
-        .map((m, i) =>
-          btn(
-            desc(m),
-            "eat(" + i + ")",
+        .map(([id, q], j) => {
+          const [name, , f, values, effect] = recipes[id],
+            full = id === 2 && g.hp >= 48;
+          return btn(
+            pic("f" + f) +
+              "<span>" +
+              name +
+              "<small>" +
+              (full ? "Vida cheia" : "+" + values[q] + " " + effect) +
+              "</small></span>",
+            "eat(" + j + ")",
             "cream serving",
-            m[0] === 2 && g.hp >= 48,
-          ),
-        )
+            full,
+          );
+        })
         .join("") +
-      btn("Lutar sem comer", "eat(-1)"),
+        btn(g.meals.length ? "Lutar sem comer" : "Lutar", "eat(-1)", "gold"),
+    ) +
+    "</div>"
   );
 }
 function eat(j) {
@@ -2222,6 +2233,7 @@ function controls() {
     ...(modal ? pause : ui).querySelectorAll("button:enabled,input"),
   ];
   if (modal) return items;
+  if (mode === "meal") return items.filter((el) => el.closest(".tray"));
   if (mode === "battle") {
     if (sel >= 0)
       return items.filter((b) => b.matches(".foe,.corner.left button"));
@@ -2573,16 +2585,6 @@ function loop(t) {
     if (!a.volume && cur != i && !a.paused) a.pause();
   });
   if (mode === "story" && mode === g.mode && document.hidden) autoRead = false;
-  if (mode == "battle" && !locked && !modal) {
-    document.querySelectorAll(".mon").forEach((el, j) => {
-      let id = g.en[j]?.id;
-      if (id < 2) {
-        let pre = (t + j * 1700) % 4000 < 650;
-        let path = asset((pre ? "b" + (6 + id) : "a" + id) + ".webp");
-        if (el.getAttribute("src") !== path) el.src = path;
-      }
-    });
-  }
   if (mode == "walk" && !modal) {
     view(t);
   }

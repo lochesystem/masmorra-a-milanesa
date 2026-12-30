@@ -1,5 +1,8 @@
 # Masmorra à Milanesa · A última mesa
-## Campanha 0.2.4
+## Campanha 0.2.5
+
+O último passo no corredor se conecta à entrada dos inimigos. A escolha de prato fica na arena e encontros comuns começam diretamente quando a marmita está vazia. Alhozé e Sir Cascudo preparam suas poses durante as ações. O jogo respeita a preferência de movimento reduzido nas transições.
+
 
 Coco César e Jerimuniz perdem a defesa com Pancada ou Rolo. Espetinho remove as três camadas de Dom Cebolino e atravessa o desvio de Alcachop após a primeira espetada. Ataque Malaguetão para esfriar seu golpe. Gorgonzaldo protege o aliado nos turnos ímpares. Contra-ataques atravessam essas defesas naturais, mas respeitam a guarda temporária.
 

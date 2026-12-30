@@ -289,7 +289,7 @@ async function volley(e, j, d, foe, im, msg) {
       false,
     );
     cue(1, 0.84);
-    if (e.id < 6) im.src = hurtSprites[e.id].src;
+    if (e.id < 6) poseTo(im, hurtSprites[e.id].src, 80);
     if (!quiet.matches)
       im.animate(
         [{ scale: 1 }, { scale: 0.78, rotate: "-10deg" }, { scale: 1 }],
