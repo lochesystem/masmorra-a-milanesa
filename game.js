@@ -97,14 +97,37 @@ function sound(f = 600, t = 0.1, end = f * 0.65, type = "sine") {
   o.start();
   o.stop(n + t);
 }
-function full() {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else
-    document.documentElement
-      .requestFullscreen?.()
-      .then(() => screen.orientation.lock?.("landscape"))
-      .catch(() => {});
+let fullPending = false,
+  autoFull = true;
+async function full(manual = true) {
+  if (fullPending) return;
+  if (!manual && (!autoFull || document.fullscreenElement)) return;
+  fullPending = true;
+  try {
+    if (document.fullscreenElement) {
+      autoFull = false;
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen();
+      autoFull = false;
+      try {
+        await screen.orientation?.lock?.("landscape");
+      } catch {}
+    }
+  } catch {
+    if (manual) toast("O navegador não liberou a tela cheia.");
+  } finally {
+    fullPending = false;
+  }
 }
+document.addEventListener("fullscreenchange", () => {
+  const b = pause.querySelector('button[onclick="full()"]');
+  if (b)
+    b.textContent = document.fullscreenElement
+      ? "Sair da tela cheia"
+      : "Tela cheia";
+});
+
 function toast(t, x = 50) {
   let d = document.createElement("div");
   d.className = "float";
@@ -116,8 +139,7 @@ function toast(t, x = 50) {
 function store() {
   localStorage[key] = JSON.stringify(g);
 }
-const gear = () =>
-  btn("⛶", "full()", "dark") + btn("Ajustes", "settings()", "dark");
+const gear = () => btn("Opções", "settings()", "dark");
 function hud() {
   return (
     "<div class=top>" +
@@ -172,24 +194,49 @@ function burst(x, y, n = 14) {
     ).onfinish = () => d.remove();
   }
 }
+function embers() {
+  return (
+    '<div class="embers" aria-hidden="true">' +
+    Array.from(
+      { length: 22 },
+      (_, i) =>
+        '<i style="left:' +
+        ((i * 43) % 99) +
+        "%;bottom:" +
+        ((i * 11) % 56) +
+        "%;animation-delay:-" +
+        i * 0.67 +
+        "s;animation-duration:" +
+        (4 + (i % 5)) +
+        's"></i>',
+    ).join("") +
+    "</div>"
+  );
+}
 function home() {
   if (mode === "cooking") samples[4].pause();
   mode = "home";
   mini = moving = null;
   if (renderer) renderer.domElement.hidden = true;
   music(0);
+  const saved = !!localStorage[key];
   ui.innerHTML =
-    '<div class="fill col" style="background:url(' +
+    '<main class="fill welcome"><div class="fill cover" style="background-image:url(' +
     asset("title.webp") +
-    ') center/100% 100%;justify-content:flex-end;padding-bottom:5cqh"><h2 style="text-shadow:0 2px 4px #210e24">O cardápio revida.</h2>' +
-    row(
-      (localStorage[key] ? btn("Continuar", "resumeRun()", "big") : "") +
-        btn("Jogar", "newRun()", "big gold"),
-    ) +
-    row(gear() + btn("Como jogar", "help()", "dark")) +
-    '<small id=pad style="text-shadow:0 2px 4px black">Toque · Teclado · GameSir</small></div>';
+    ')"></div>' +
+    embers() +
+    '<nav><div class="row">' +
+    (saved
+      ? btn("Continuar", "resumeRun()", "mainPlay") +
+        btn("Novo jogo", "newRun()", "otherPlay")
+      : btn("Jogar", "newRun()", "mainPlay")) +
+    '</div><div class="row subMenu">' +
+    btn("Opções", "settings()", "dark") +
+    btn("Como jogar", "help()", "dark") +
+    "</div></nav></main>";
   focusAt(0);
 }
+
 function pop(s) {
   if (mode === "cooking") samples[4].pause();
   if (!modal) returnFocus = controls()[idx];
@@ -220,7 +267,7 @@ function settings() {
   if (locked || moving) return;
   pop(
     panel(
-      "Ajustes",
+      "Opções",
       ["music", "sfx"]
         .map((k, i) =>
           row(
@@ -241,7 +288,10 @@ function settings() {
         ) +
         row(
           btn("Voltar", "closePop()") +
-            btn("Tela cheia", "full()") +
+            btn(
+              document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia",
+              "full()",
+            ) +
             btn("Controles", "help()") +
             (mode != "home" ? btn("Menu", "closePop();home()", "red") : ""),
         ) +
@@ -280,7 +330,7 @@ function newRun() {
   else begin();
 }
 function begin() {
-  if (!document.fullscreenElement) full();
+  full(false);
   sound(1100, 0.7, 1050);
   g = {
     seed: Date.now() >>> 0,
@@ -482,7 +532,7 @@ function punchLine(i, e, d, j, im, x, y, block) {
     "</span>" +
     (e.hp === 0 && !e.kid ? "<em>Corte exato!</em>" : "");
   let delay = heavy ? 110 : 63,
-    interval = 85,
+    interval = 175,
     finish = delay + (count - 1) * interval;
   const hand = ui.querySelectorAll(".actor")[1];
   if (!quiet.matches && hand)
@@ -525,7 +575,7 @@ function punchLine(i, e, d, j, im, x, y, block) {
     if (!quiet.matches) {
       fx.append(cut);
       burst(x, y, heavy ? 23 : 8);
-      setTimeout(() => cut.remove(), 275);
+      setTimeout(() => cut.remove(), 495);
     }
     if (n === 0) {
       im.src = hurtSprites[e.id].src;
@@ -534,7 +584,7 @@ function punchLine(i, e, d, j, im, x, y, block) {
         cue(3, 0.65, e.id === 1 ? 1.16 : 0.86);
       else cue(2, 0.58, [1.28, 1, 1.5, 0.9, 0.85, 0.7][e.id]);
       fx.append(word);
-      setTimeout(() => word.remove(), 820);
+      setTimeout(() => word.remove(), 1310);
       if (heavy && !quiet.matches)
         ui.animate(
           [
@@ -564,12 +614,12 @@ function punchLine(i, e, d, j, im, x, y, block) {
           { transform: "rotate(" + -side * 3 + "deg)", offset: 0.72 },
           { transform: "none" },
         ],
-        { duration: 255 },
+        { duration: 420 },
       );
     if (n === count - 1 && e.hp <= 0) {
       im.animate(
         [{ opacity: 1 }, { opacity: 1, offset: 0.53 }, { opacity: 0 }],
-        { duration: 302, fill: "forwards" },
+        { duration: 600, fill: "forwards" },
       );
       if (!e.kid)
         setTimeout(() => {
@@ -586,12 +636,12 @@ function punchLine(i, e, d, j, im, x, y, block) {
             ],
             580,
           ).onfinish = () => item.remove();
-        }, 190);
+        }, 360);
     }
   }
   for (let n = 0; n < count; n++)
     setTimeout(() => strike(n), delay + n * interval);
-  return finish + 311;
+  return finish + 620;
 }
 
 loadSounds();
@@ -929,7 +979,7 @@ function incoming(e, im, n, to) {
   const node = transient(
     "incoming " + (puff ? "cloud" : "swipe"),
     "<i></i>",
-    155,
+    260,
   );
   node.style.color = moves[e.id][2];
   node.animate(
@@ -942,10 +992,10 @@ function incoming(e, im, n, to) {
         rotate: (n % 2 ? 45 : -40) + "deg",
       },
     ],
-    { duration: 150, easing: "ease-in", fill: "both" },
+    { duration: 255, easing: "ease-in", fill: "both" },
   );
 }
-function labelAt(x, y, text, line, blue, time = 540) {
+function labelAt(x, y, text, line, blue, time = 1130) {
   const word = transient(
     "comic reply" + (blue ? " blue" : ""),
     "<strong>" + text + "</strong><span>" + line + "</span>",
@@ -982,7 +1032,7 @@ function reaction(id, d, amount, n, count) {
   health.innerHTML = "♥ " + g.hp + "/48" + bar(g.hp, 48);
   guard.textContent =
     "Guarda " + g.guard + (g.crust ? " • Crosta " + g.crust : "");
-  const tint = transient("rim" + (hurt ? "" : " blue"), "", 250);
+  const tint = transient("rim" + (hurt ? "" : " blue"), "", 470);
   if (soft) tint.style.opacity = ".27";
   if (!soft) {
     const force = hurt ? Math.min(1.6, 0.42 + d / 10) : 0.38;
@@ -1033,7 +1083,7 @@ function reaction(id, d, amount, n, count) {
     cue(3, 0.85, 1.14 + n * 0.08);
     sound(870, 0.15, 490);
   }
-  const time = n === count - 1 ? 510 : 196;
+  const time = n === count - 1 || !g.hp ? 1130 : 475;
   const badge = transient(
     "recoil" + (hurt ? "" : " blue"),
     hurt ? pic("b8", "") : "<b>◆</b>",
@@ -1075,12 +1125,12 @@ async function enemyAction(e, j, d, foes) {
         },
         { transform: "translateY(3cqh) rotate(5deg) scale(1.18)" },
       ],
-      { duration: 275, fill: "forwards" },
+      { duration: 440, fill: "forwards" },
     );
   cue(5, 0.45, 0.74);
-  await beat(135);
+  await beat(200);
   if (d <= 0) {
-    await beat(145);
+    await beat(240);
     const ally = g.en[target],
       el = foes[target];
     ally.shield -= d;
@@ -1099,14 +1149,14 @@ async function enemyAction(e, j, d, foes) {
     let sum = 0;
     for (let n = 0; n < count; n++) {
       incoming(e, im, n, [21, 54]);
-      await beat(150);
+      await beat(255);
       const before = e.hp,
         hit = absorb(d / count, e);
       sum += hit;
       reaction(e.id, hit, d / count, n, count);
       if (before !== e.hp) {
         const [x, y] = point(im);
-        labelAt(x, y, "CRAC!", "Crosta • −3 PV", false, 640);
+        labelAt(x, y, "CRAC!", "Crosta • −3 PV", false, 1120);
         im.src = hurtSprites[e.id].src;
         foe.querySelector(".name").innerHTML =
           eLabel({ ...e, hp: Math.max(0, e.hp) }) +
@@ -1114,7 +1164,7 @@ async function enemyAction(e, j, d, foes) {
         cue(0, 0.68, 0.8);
       }
       if (!g.hp) break;
-      if (n < count - 1) await beat(48);
+      if (n < count - 1) await beat(225);
     }
     if (count > 1)
       msg.textContent =
@@ -1122,7 +1172,7 @@ async function enemyAction(e, j, d, foes) {
         " • " +
         (sum ? "−" + sum + " PV no total" : "Tudo bloqueado!");
   }
-  await beat(240);
+  await beat(760);
   im.getAnimations()
     .filter((a) => !a.animationName)
     .forEach((a) => a.cancel());
@@ -1130,7 +1180,7 @@ async function enemyAction(e, j, d, foes) {
   foe.classList.remove("acting");
   foe.querySelector(".intent").textContent = "✓";
   if (e.hp <= 0) foe.style.opacity = "0";
-  await beat(280);
+  await beat(380);
 }
 async function endTurn(force = false) {
   if (locked || g.discard || mode != "battle") return;
@@ -1441,59 +1491,197 @@ function step(rot) {
     } else meet({ A: [4, 0], D: [2, 0], E: [3, 4], C: [1, 2], B: [5] }[c]);
   }, 315);
 }
+function coin(n) {
+  return '<span class="coin"><i aria-hidden="true">✦</i>' + n + "</span>";
+}
+function wares(id, caption, action, price, disabled = false) {
+  return btn(
+    '<span class="displayDish">' +
+      food(id) +
+      "</span><strong>" +
+      caption +
+      "</strong>" +
+      coin(price),
+    action,
+    "ware",
+    disabled,
+  );
+}
 function shop() {
-  return panel(
-    "Feira da madrugada",
-    "<h2>" +
-      g.gold +
-      " moedas · " +
-      g.hp +
-      "/48 PV</h2>" +
-      row(
-        parts
-          .slice(0, 5)
-          .map((n, i) =>
-            btn(part(i) + " $3", "buy(" + i + ")", "cream", g.gold < 3),
-          )
-          .join(""),
-        "wrap",
-      ) +
-      row(
-        btn("Curar 8 PV · $5", "buy(5)", "", g.gold < 5 || g.hp >= 48) +
-          btn("Trocar parte por $2", "sell()", "", !g.bag.length),
-      ) +
-      btn("Seguir para o norte", "explore()", "gold"),
+  return (
+    '<main class="fill bazaar" style="background-image:url(' +
+    asset("fair.webp") +
+    ')">' +
+    embers() +
+    stall() +
+    '<header><h1>Feira da Madrugada</h1><div class="wallet">' +
+    coin(g.gold) +
+    "<span>♥ " +
+    g.hp +
+    "/48</span></div></header>" +
+    '<section class="wares">' +
+    parts
+      .slice(0, 5)
+      .map((n, i) => wares(i, n, "buy(" + i + ")", 3, g.gold < 3))
+      .join("") +
+    "</section>" +
+    '<footer class="row">' +
+    btn("Curar 8 PV " + coin(5), "buy(5)", "heal", g.gold < 5 || g.hp >= 48) +
+    btn("Vender parte " + coin("+2"), "sell()", "dark", !g.bag.length) +
+    btn("Seguir para o norte", "explore()", "gold") +
+    "</footer></main>"
   );
 }
 function buy(i) {
-  if (i == 5) {
-    g.hp = Math.min(48, g.hp + 8);
-    g.gold -= 5;
-  } else {
-    g.gold -= 3;
-    g.bag.push(i);
-  }
+  const price = i === 5 ? 5 : 3;
+  if (g.gold < price || (i === 5 && g.hp >= 48)) return;
+  const gain = Math.min(8, 48 - g.hp);
+  if (i === 5) g.hp += gain;
+  else g.bag.push(i);
+  g.gold -= price;
   go("shop");
+  receiptNote(i === 5 ? "+" + gain + " PV" : parts[i] + " na mochila");
+}
+const pitches = [
+  "Alho fresquinho. Ainda reclama!",
+  "Cuidado, essa pinça guarda rancor.",
+  "Treme mais que eu no fim do mês.",
+  "O pato já veio sob pressão.",
+  "Esse aqui eu juro que é comestível.",
+  "Oito de vida. Sem gosto de remédio!",
+  "Deixa eu ver o que você trouxe.",
+  "Volte sempre! De preferência com troco.",
+];
+let merchant;
+function gaze() {
+  return '<svg class="gaze" aria-hidden="true" viewBox="0 0 512 512"><defs><clipPath id="eyelids"><path d="M233 156 Q269 130 295 149 Q301 155 297 164 L255 167 Q238 168 233 156 M352 142 Q363 125 378 133 L382 146 Q360 155 352 142"/></clipPath></defs><g clip-path="url(#eyelids)"><path fill="#fbeac2" d="M230 123H385V170H230Z"/><g class="tracking"><ellipse cx="286" cy="162" rx="13" ry="15" fill="#190f0e"/><circle cx="282" cy="155" r="2.8" fill="#fff6ce"/></g><g class="trackingFar"><ellipse cx="377" cy="145" rx="8.5" ry="12" fill="#190f0e"/><circle cx="374" cy="141" r="2" fill="#fff6ce"/></g></g></svg>';
+}
+function stall() {
+  merchant = { next: performance.now() + 1700, until: 0, index: -1, pose: 0 };
+  return (
+    '<div class="vendor" aria-hidden="true">' +
+    Array.from({ length: 6 }, (_, i) =>
+      pic("seller" + i, "pose" + (i ? "" : " visible")),
+    ).join("") +
+    gaze() +
+    '</div><div class="speech" role="status">Freguesia! Chega mais!</div>'
+  );
+}
+function pose(i) {
+  if (i === merchant.pose) return;
+  const actor = $(".vendor");
+  if (!actor) return;
+  actor.children[merchant.pose].classList.remove("visible");
+  actor.children[i].classList.add("visible");
+  actor.classList.toggle("looking", i === 2);
+  merchant.pose = i;
+}
+function attend(el) {
+  if (mode !== "shop" || modal || !el) return;
+  const k = [...ui.querySelectorAll(".bazaar button")].indexOf(el);
+  if (k < 0 || merchant.index === k) return;
+  merchant.index = k;
+  const t = performance.now();
+  if (t < merchant.until) return;
+  inspectGoods(t);
+}
+function inspectGoods(t) {
+  const k = merchant.index;
+  if (k < 0) return;
+  $(".speech").textContent = pitches[k];
+  if (quiet.matches) return;
+  const actor = $(".vendor");
+  const look = Math.min(4, k);
+  actor.style.setProperty("--lean", (look - 2) * 0.42 + "deg");
+  actor.style.setProperty("--eye", -36 + look * 9 + "px");
+  actor.style.setProperty("--far", -15 + look * 3.75 + "px");
+  pose(k === 6 ? 5 : k === 7 ? 3 : 2);
+  merchant.next = t + 1050;
+}
+function marketTick(t) {
+  if (!merchant || document.hidden || modal) return;
+  if (merchant.until) {
+    if (t < merchant.until) return;
+    merchant.until = 0;
+    pose(0);
+    if (merchant.index >= 0) inspectGoods(t);
+    else $(".speech").textContent = "Mais alguma coisa?";
+  }
+  if (quiet.matches || t < merchant.next) return;
+  if (merchant.pose !== 0) {
+    pose(0);
+    merchant.next = t + 1800 + Math.random() * 1750;
+  } else {
+    const blink = Math.random() < 0.74;
+    pose(blink ? 1 : 3);
+    merchant.next = t + (blink ? 145 : 930);
+  }
+}
+ui.addEventListener("pointerover", (ev) =>
+  attend(ev.target.closest(".bazaar button")),
+);
+function receiptNote(text, selling = false) {
+  cue(3, 0.25, 1.55);
+  merchant.until = performance.now() + 1900;
+  $(".speech").textContent =
+    text + (selling ? " • Negócio fechado!" : " • Tá na mão!");
+  pose(selling ? 5 : 4);
+  if (quiet.matches) return;
+  const actor = $(".vendor");
+  actor.animate(
+    [
+      { translate: "0 0" },
+      { translate: "0 1cqh", offset: 0.16 },
+      { translate: "0 -2cqh", offset: 0.44 },
+      { translate: "0 0" },
+    ],
+    420,
+  );
+  const token = document.createElement("div");
+  token.className = "flyingCoin";
+  token.innerHTML = coin("");
+  ui.querySelector(".bazaar").append(token);
+  token.animate(
+    [
+      { left: "66%", top: "19%", scale: 1 },
+      { left: "47%", top: "4%", scale: 1.6, rotate: "150deg" },
+      { left: "32%", top: "40%", scale: 0.8, rotate: "360deg" },
+    ],
+    {
+      duration: 680,
+      direction: selling ? "reverse" : "normal",
+      easing: "ease-in-out",
+    },
+  ).onfinish = () => token.remove();
+}
+function trade(j) {
+  g.bag.splice(j, 1);
+  g.gold += 2;
+  closePop();
+  go("shop");
+  receiptNote("+2 moedas", true);
 }
 function sell() {
   pop(
     panel(
       "Vender por 2 moedas",
-      row(
+      '<div class="row wrap scroll stock">' +
         g.bag
-          .map((i, j) =>
-            btn(
-              part(i),
-              "g.bag.splice(" + j + ",1);g.gold+=2;closePop();go('shop')",
-              "cream",
+          .map((id, j) =>
+            wares(
+              id,
+              (id >= 6 ? "★ " : "") + parts[id],
+              "trade(" + j + ")",
+              "+2",
             ),
           )
-          .join(""),
-        "wrap scroll",
-      ) + btn("Voltar", "closePop()"),
+          .join("") +
+        "</div>" +
+        btn("Voltar", "closePop()"),
     ),
   );
 }
+
 const recipes = [
   ["Casquinha ao bafo", "01", 6, [4, 8, 12], "guarda"],
   ["Pato à paisana", "03", 7, [3, 5, 8], "de dano no primeiro golpe"],
@@ -2089,6 +2277,7 @@ function focusAt(i) {
     handSlot = [...el.parentElement.children].indexOf(el);
   if (!padMode) return;
   el.classList.add("focus");
+  if (mode === "shop") attend(el);
   for (let p = el.parentElement; p && p !== stage; p = p.parentElement) {
     if (
       p.scrollHeight <= p.clientHeight ||
@@ -2199,6 +2388,11 @@ function command(k) {
   }
   unlock();
   if (k == "f") return full();
+  if (
+    k !== "esc" &&
+    !(k === "ok" && controls()[idx]?.getAttribute("onclick") === "full()")
+  )
+    full(false);
   if (k == "esc") return cancel();
   if (k == "start") return modal ? closePop() : settings();
   if (typeof k == "number") return nav(k);
@@ -2231,6 +2425,8 @@ document.addEventListener("pointerdown", () => {
 document.addEventListener(
   "click",
   (e) => {
+    if (e.isTrusted && !e.target.closest('button[onclick="full()"]'))
+      full(false);
     if (e.target.closest(".ingredient")) cue(5, 0.65, 0.8);
     else if (e.target.closest("button:not(.card):not(.foe)"))
       sound(480, 0.055, 260);
@@ -2310,9 +2506,7 @@ function poll(t) {
     padMode = true;
     focusAt(idx);
   }
-  const label = $("#pad"),
-    msg = "GameSir · A confirmar · B voltar · X tela cheia";
-  if (label && label.textContent !== msg) label.textContent = msg;
+
   let buttons = p.buttons.map(down),
     [x = 0, y = 0] = p.axes;
   let dir = buttons[12]
@@ -2374,6 +2568,7 @@ function loop(t) {
   let dt = Math.min(0.06, (t - last) / 1000);
   last = t;
   poll(t);
+  if (mode === "shop") marketTick(t);
   tracks.forEach((a, i) => {
     let v =
       i == cur && !document.hidden ? opt.music * 0.01 * (modal ? 0.3 : 1) : 0;

@@ -713,7 +713,7 @@
     .strike {
       width: 53cqh;
       filter: drop-shadow(0 0 0.65cqh #ff8100);
-      animation: slash 0.27s both;
+      animation: slash 0.49s both;
     }
     .strike svg {
       display: block;
@@ -754,7 +754,7 @@
         1% 48%,
         27% 38%
       );
-      animation: boom 0.26s both;
+      animation: boom 0.49s both;
     }
     .crack i {
       display: block;
@@ -780,7 +780,7 @@
       display: grid;
       justify-items: center;
       rotate: -11deg;
-      animation: popHit 0.81s both;
+      animation: popHit 1.3s both;
       white-space: nowrap;
     }
     .comic strong {
@@ -1144,7 +1144,7 @@
         #bf051459 75%,
         #f51108df
       );
-      animation: fadeRim 0.25s ease-out both;
+      animation: fadeRim 0.46s ease-out both;
     }
     .rim.blue {
       background: radial-gradient(
@@ -1229,6 +1229,398 @@
         animation: none !important;
       }
     }
+    .welcome,
+    .bazaar {
+      isolation: isolate;
+      overflow: hidden;
+    }
+    .cover {
+      background-size: 100% 100%;
+      z-index: -2;
+      animation: dolly 10s ease-in-out alternate infinite;
+      transform-origin: 50% 29%;
+    }
+    @keyframes dolly {
+      to {
+        scale: 1.033;
+      }
+    }
+    .cover:before,
+    .cover:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .cover:before {
+      background:
+        radial-gradient(circle at 16.7% 11%, #ffb12eac, transparent 11%),
+        radial-gradient(circle at 82% 7%, #ffbe40bb, transparent 10%),
+        radial-gradient(ellipse at 49% 67%, #d871ff88, transparent 20%);
+      mix-blend-mode: screen;
+      animation: torch 2.1s alternate infinite;
+    }
+    @keyframes torch {
+      0%,
+      38% {
+        opacity: 0.35;
+      }
+      32%,
+      100% {
+        opacity: 0.95;
+      }
+      62% {
+        opacity: 0.64;
+      }
+    }
+    .cover:after {
+      background: radial-gradient(
+        ellipse 46% 36% at 50% 94%,
+        #160916df 12%,
+        transparent 96%
+      );
+    }
+    .embers {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .embers i {
+      width: 0.5cqh;
+      height: 0.8cqh;
+      position: absolute;
+      background: #fff7a6;
+      box-shadow: 0 0 0.65cqh 0.2cqh #ff9320;
+      border-radius: 60%;
+      animation: ember linear infinite;
+      opacity: 0;
+    }
+    @keyframes ember {
+      0% {
+        transform: translateY(10cqh);
+      }
+      25%,
+      56% {
+        opacity: 0.86;
+      }
+      80% {
+        opacity: 0;
+      }
+      100% {
+        transform: translate(7cqh, -55cqh) rotate(230deg);
+      }
+    }
+    .welcome nav {
+      position: absolute;
+      inset: auto 0 4.6%;
+      display: grid;
+      gap: 2.25cqh;
+      animation: arrive 0.48s ease-out;
+    }
+    @keyframes arrive {
+      from {
+        opacity: 0;
+        transform: translateY(5cqh);
+      }
+    }
+    .welcome .row,
+    .bazaar .row {
+      gap: 2.8cqh;
+    }
+    .welcome button {
+      font-size: 3.45cqh;
+      border-radius: 1.45cqh;
+      padding: 1.3cqh 3cqh;
+      min-width: 25cqh;
+      transition:
+        filter 0.18s,
+        scale 0.18s;
+    }
+    .welcome .mainPlay,
+    .welcome .otherPlay {
+      font-size: 4.65cqh;
+      min-width: 29cqh;
+      padding: 1.6cqh 3.6cqh;
+    }
+    .welcome .mainPlay {
+      background: linear-gradient(#ffec85, #ffb83c 56%, #ec842a);
+      color: #481a15;
+      text-shadow: 0 0.24cqh #fff584;
+      box-shadow:
+        inset 0 0 0 0.35cqh #fff1aa,
+        inset 0 0 0 0.65cqh #a04d16,
+        0 0.6cqh #5b2218,
+        0 0.98cqh #240f22,
+        0 0 2.5cqh #ffbd4755;
+    }
+    .mainPlay:only-child {
+      min-width: 44cqh;
+    }
+    .mainPlay:before,
+    .mainPlay:after {
+      content: "✦";
+      font-size: 3cqh;
+      margin: 0 1.7cqh;
+      vertical-align: middle;
+      display: inline-block;
+      animation: twinkle 1.55s infinite alternate;
+    }
+    @keyframes twinkle {
+      to {
+        scale: 0.55;
+        opacity: 0.55;
+        rotate: 30deg;
+      }
+    }
+    .welcome button:is(.focus, :hover) {
+      scale: 1.045;
+    }
+    .bazaar {
+      background-size: 100% 100%;
+      color: #ffeec0;
+    }
+    .bazaar header {
+      position: absolute;
+      top: 7%;
+      left: 44%;
+      width: 51%;
+      text-align: center;
+    }
+    .bazaar h1 {
+      font-size: 6.45cqh;
+      letter-spacing: -0.1cqh;
+      paint-order: stroke fill;
+      -webkit-text-stroke: 1.25cqh #311225;
+      text-shadow:
+        0 0.85cqh #8c351c,
+        0 1.15cqh #14081b;
+    }
+    .wallet,
+    .coin {
+      display: inline-flex;
+      align-items: center;
+      gap: 1cqh;
+    }
+    .wallet {
+      margin-top: 3cqh;
+      background: #251328f5;
+      color: #ffe7a6;
+      font-size: 3.75cqh;
+      gap: 3cqh;
+      border: 0.35cqh solid #ffc46a;
+      border-radius: 5cqh;
+      padding: 0.85cqh 2.8cqh;
+      box-shadow: 0 0.5cqh #180a1d;
+    }
+    .coin i {
+      display: inline-grid;
+      place-items: center;
+      font: 900 2.4cqh system-ui;
+      width: 3.7cqh;
+      height: 3.7cqh;
+      color: #9e440c;
+      border-radius: 50%;
+      background: linear-gradient(130deg, #fff597, #ffac18);
+      border: 0.35cqh solid #ffd354;
+      box-shadow:
+        inset 0 0 0 0.22cqh #bd690f,
+        0 0.3cqh #9c400e;
+      text-shadow: none;
+    }
+    .wares {
+      position: absolute;
+      inset: 52% 6% auto;
+      display: flex;
+      justify-content: space-around;
+    }
+    .ware {
+      display: grid;
+      justify-items: center;
+      align-items: center;
+      width: 16cqw;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0.8cqh;
+      gap: 0.45cqh;
+    }
+    .displayDish {
+      position: relative;
+      width: 23cqh;
+      height: 17cqh;
+      display: grid;
+      place-items: end center;
+    }
+    .displayDish:before {
+      content: "";
+      position: absolute;
+      inset: 49% 0 -3%;
+      border-radius: 50%;
+      background: radial-gradient(
+        ellipse,
+        #663421,
+        #ac5a25 56%,
+        #efb757 59%,
+        #592018 65%,
+        #e3913c 69%,
+        #441321
+      );
+      box-shadow:
+        0 0.8cqh #43161a,
+        0 1.8cqh 1.3cqh #18050dcc;
+    }
+    .displayDish .icon {
+      position: relative;
+      height: 17cqh;
+      width: 20cqh;
+      max-width: none;
+      filter: drop-shadow(0.3cqh 0.7cqh 0.4cqh #280e12b3);
+      transition: translate 0.18s;
+    }
+    .ware:is(.focus, :hover):enabled img {
+      translate: 0 -1.65cqh;
+    }
+    .ware strong {
+      background: linear-gradient(#ffe6a8, #efb970);
+      color: #411b18;
+      text-shadow: none;
+      padding: 0.32cqh 2cqh;
+      z-index: 1;
+      border: 0.36cqh solid #34141e;
+      box-shadow: 0 0.35cqh #893516;
+      border-radius: 0.65cqh;
+      font-size: 3.3cqh;
+      min-width: 17cqh;
+      rotate: -2deg;
+    }
+    .ware .coin {
+      background: #251120ef;
+      color: #fff6ca;
+      font-size: 3cqh;
+      border-radius: 4cqh;
+      padding: 0.4cqh 1.6cqh;
+    }
+    .bazaar footer {
+      position: absolute;
+      inset: auto 0 4%;
+    }
+    .bazaar footer button {
+      font-size: 3.3cqh;
+      display: flex;
+      align-items: center;
+      gap: 1.4cqh;
+      min-height: 8.8cqh;
+    }
+    .heal {
+      background: linear-gradient(#ae3f32, #79132a);
+    }
+    .stock {
+      max-height: 59cqh;
+      padding: 1.2cqh;
+    }
+    .stock .ware {
+      width: 33cqh;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cover,
+      .cover:before,
+      .welcome nav,
+      .mainPlay:before,
+      .mainPlay:after,
+      .embers i {
+        animation: none;
+      }
+    }
+    .vendor {
+      position: absolute;
+      bottom: 32.9%;
+      width: 60cqh;
+      height: 60cqh;
+      left: calc(27% - 30cqh);
+      pointer-events: none;
+      transform-origin: 50% 95%;
+      rotate: var(--lean, 0deg);
+      transition: rotate 0.32s ease-in-out;
+      animation: inhale 3.3s ease-in-out infinite alternate;
+      filter: drop-shadow(0.35cqh 0.8cqh 0.5cqh #26101c99);
+    }
+    .pose {
+      visibility: hidden;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+    }
+    .pose.visible {
+      visibility: visible;
+    }
+    @keyframes inhale {
+      to {
+        transform: scaleY(1.019) rotate(-0.25deg);
+      }
+    }
+    .speech {
+      position: absolute;
+      left: 46%;
+      top: 32%;
+      width: 45%;
+      text-align: center;
+      line-height: 1.12;
+      font-size: 3.25cqh;
+      color: #411725;
+      padding: 1.7cqh;
+      background: #fff0bd;
+      border: 0.53cqh solid #331429;
+      border-radius: 2cqh;
+      box-shadow: 0 0.55cqh #301128;
+      rotate: -1deg;
+    }
+    .speech:before,
+    .speech:after {
+      content: "";
+      position: absolute;
+      left: -4cqh;
+      top: 35%;
+      border: 1.5cqh solid transparent;
+      border-right: 3cqh solid #321226;
+      transform: skewY(-16deg);
+    }
+    .speech:after {
+      left: -3cqh;
+      border-right-color: #fff0bd;
+    }
+    .flyingCoin {
+      position: absolute;
+      pointer-events: none;
+      z-index: 8;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .vendor {
+        animation: none;
+        transition: none;
+      }
+    }
+    .gaze {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      visibility: hidden;
+    }
+    .looking .gaze {
+      visibility: visible;
+    }
+    .tracking,
+    .trackingFar {
+      transform: translateX(var(--eye));
+      transition: transform 0.17s ease-out;
+    }
+    .trackingFar {
+      transform: translateX(var(--far));
+    }
   </style>
   <div id="stage">
     <div id="ui"></div>
@@ -1236,5 +1628,5 @@
     <div id="pause" hidden></div>
   </div>
   <script src="three.min.js"></script>
-  <script src="game.js?v=0.1.4"></script>
+  <script src="game.js?v=0.1.5"></script>
 </html>
