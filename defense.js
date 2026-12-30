@@ -1,4 +1,12 @@
-const specialHP = [18, 25, 29, 78, 31, 34, 36, 108, 39, 42, 47, 144];
+// Base health in the first dungeon. Keep the value on the spawned enemy
+// so that resuming a fight never changes its health or phase thresholds.
+const commonHP = [28, 34, 30, 38, 32];
+const specialHP = [46, 52, 58, 96, 66, 72, 78, 132, 84, 90, 98, 174];
+function encounterHP(id, chapter) {
+  if (id === 5) return 65; // Legacy Chef. Campaign bosses use 9, 13, 17.
+  if (id >= 6) return specialHP[id - 6];
+  return commonHP[id] + 2 * (chapter - 1);
+}
 const lootType = (id) =>
   id < 6 ? id : [0, 4, 3, 3, 1, 4, 1, 1, 5, 2, 3, 5][id - 6];
 const sprite = (id) => (id < 6 ? "a" + id : "rival" + (id - 6));

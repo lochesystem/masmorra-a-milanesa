@@ -666,13 +666,11 @@ function meet(list, first = false) {
   g.costs = [];
   g.defenses = 0;
   g.boss = g.encounter === "boss";
-  g.en = list.map((id) => ({
-    id,
-    max: [6, 12, 16, 18, 13, 65, ...specialHP][id],
-    hp: [6, 12, 16, 18, 13, 65, ...specialHP][id],
-    shield: 0,
-    hits: 0,
-  }));
+  const chapter = region().chapter;
+  g.en = list.map((id) => {
+    const max = encounterHP(id, chapter);
+    return { id, max, hp: max, shield: 0, hits: 0 };
+  });
   g.turn = 1;
   g.phase = 0;
   g.crust = g.guard = 0;

@@ -1,5 +1,7 @@
 # Masmorra à Milanesa · A última mesa
-## Prévia de campanha 0.2.2
+## Campanha 0.2.3
+
+Os inimigos comuns começam com 28 a 38 PV e ganham 2 PV por andar. Elites têm de 46 a 98 PV. Os chefes têm 96, 132 e 174 PV. Combates salvos preservam a vida atual e máxima até o próximo encontro.
 
 Sirva a raiz com `python -m http.server 8080`. Abra http://localhost:8080. A versão clássica usa outro espaço de salvamento. Ao baixar um HTML avulso o navegador pode associar o progresso ao caminho local daquele arquivo.
 
