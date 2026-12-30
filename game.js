@@ -11,7 +11,8 @@ const $ = (s) => document.querySelector(s),
   pause = $("#pause"),
   stage = $("#stage"),
   fx = $("#fx"),
-  asset = (x) => window.assets?.[x] || x,
+  asset = (x) =>
+    window.assets?.[x] || (/^c[0-9]+[.]webp$/.test(x) ? x + "?v=013" : x),
   pic = (x, c = "icon", s = "") =>
     '<img draggable=false class="' +
     c +
@@ -172,6 +173,7 @@ function burst(x, y, n = 14) {
   }
 }
 function home() {
+  if (mode === "cooking") samples[4].pause();
   mode = "home";
   mini = moving = null;
   if (renderer) renderer.domElement.hidden = true;
@@ -189,6 +191,7 @@ function home() {
   focusAt(0);
 }
 function pop(s) {
+  if (mode === "cooking") samples[4].pause();
   if (!modal) returnFocus = controls()[idx];
   modal = s;
   pause.hidden = false;
@@ -196,6 +199,8 @@ function pop(s) {
   focusAt(0);
 }
 function closePop() {
+  if (mode === "cooking" && mini && !mini.cut && opt.sfx)
+    samples[4].play().catch(() => {});
   modal = "";
   pause.hidden = true;
   pause.innerHTML = "";
@@ -313,6 +318,7 @@ function shuffle(a) {
   return a;
 }
 function go(m) {
+  if (mode === "cooking") samples[4].pause();
   g.mode = m;
   sel = -1;
   locked = false;
@@ -411,22 +417,184 @@ const cards = [
   ["Soco", 1, "7 de dano", 7],
   ["Tridente", 2, "3 × 4 e 3 guarda", 12, 3],
 ];
+const samples = [],
+  hurtSprites = [],
+  quiet = matchMedia("(prefers-reduced-motion: reduce)");
+function loadSounds() {
+  for (let i = 0; i < 6; i++) {
+    const el = new Audio(asset("effect" + i + ".mp3"));
+    el.preload = "auto";
+    samples.push(el);
+    const image = new Image();
+    image.src = asset("ouch" + i + ".webp");
+    hurtSprites.push(image);
+  }
+}
+function cue(i, strength = 1, rate = 1) {
+  if (!opt.sfx || !started || document.hidden) return;
+  let a = samples[i];
+  if (!a.paused) {
+    if (i === 4) a.pause();
+    else a = a.cloneNode();
+  }
+  a.currentTime = 0;
+  a.volume = Math.min(1, (opt.sfx / 100) * strength);
+  a.playbackRate = rate;
+  a.preservesPitch = false;
+  a.play().catch(() => {});
+}
 function card(i, a, c = "", dis = false) {
-  let [n, cost, desc] = cards[i];
+  const [name, cost, desc] = cards[i];
+  const kind = [2, 6, 7, 17].includes(i)
+    ? "guard"
+    : cards[i][3]
+      ? "attack"
+      : "magic";
   return btn(
-    "<b>" +
-      cost +
-      "</b>" +
-      n +
+    '<span class="face"><span class="portrait">' +
       pic("c" + i, "") +
-      "<small>" +
+      "</span><b>" +
+      cost +
+      "</b><strong>" +
+      name +
+      "</strong><small>" +
       desc +
-      "</small>",
+      "</small><i></i></span>",
     a,
-    "paper card " + c,
+    "card " + kind + " " + c,
     dis,
   );
 }
+function punchLine(i, e, d, j, im, x, y, block) {
+  const heavy = [1, 7, 10, 11, 18].includes(i),
+    count = cards[i][4] || 1;
+  const text =
+    block >= d ? "TIN!" : count > 1 ? "TÁ-TÁ!" : heavy ? "POW!" : "ZÁS!";
+  const word = document.createElement("div");
+  word.className = "comic " + (heavy ? "smash" : "");
+  word.style.left = x + (j % 2 ? 1 : -1) * stage.clientHeight * 0.095 + "px";
+  word.style.top = y - stage.clientHeight * 0.145 + "px";
+  word.innerHTML =
+    "<strong>" +
+    text +
+    "</strong><span>" +
+    (block >= d ? "Bloqueou" : "−" + (d - block) + " PV") +
+    "</span>" +
+    (e.hp === 0 && !e.kid ? "<em>Corte exato!</em>" : "");
+  let delay = heavy ? 110 : 63,
+    interval = 85,
+    finish = delay + (count - 1) * interval;
+  const hand = ui.querySelectorAll(".actor")[1];
+  if (!quiet.matches && hand)
+    hand.animate(
+      heavy
+        ? [
+            { transform: "rotate(0)" },
+            {
+              transform: "translate(-3cqw,-16cqh) rotate(18deg)",
+              offset: 0.23,
+            },
+            {
+              transform: "translate(-21cqw,3cqh) rotate(-80deg)",
+              offset: 0.36,
+            },
+            { transform: "none" },
+          ]
+        : [
+            { transform: "none" },
+            { transform: "translate(-17cqw,-5cqh) rotate(-63deg)" },
+            { transform: "none" },
+          ],
+      heavy ? 365 : 220,
+    );
+  function strike(n) {
+    if (!im.isConnected) return;
+    const cut = document.createElement("div");
+    cut.className = "strike " + (heavy ? "crack" : "");
+    cut.style.cssText =
+      "left:" +
+      x +
+      "px;top:" +
+      y +
+      "px;rotate:" +
+      (heavy ? 0 : n % 2 ? 36 : -37) +
+      "deg";
+    cut.innerHTML = heavy
+      ? "<i></i>"
+      : '<svg viewBox="0 0 330 100"><path fill="#d93a1e" d="M0 85 Q138 -4 328 15 Q170 25 0 85"/><path fill="#ffe75f" d="M2 90 Q150 -9 328 15 Q150 30 2 90"/><path fill="white" d="M0 85 Q152 6 330 14 Q146 22 0 85"/><path fill="white" d="M44 89 Q133 45 206 37 Q154 40 44 89"/></svg>';
+    if (!quiet.matches) {
+      fx.append(cut);
+      burst(x, y, heavy ? 23 : 8);
+      setTimeout(() => cut.remove(), 275);
+    }
+    if (n === 0) {
+      im.src = hurtSprites[e.id].src;
+      cue(heavy ? 1 : 0, 1, i === 5 ? 1.2 : 1);
+      if (block > 0 || e.id === 1 || e.id === 3)
+        cue(3, 0.65, e.id === 1 ? 1.16 : 0.86);
+      else cue(2, 0.58, [1.28, 1, 1.5, 0.9, 0.85, 0.7][e.id]);
+      fx.append(word);
+      setTimeout(() => word.remove(), 820);
+      if (heavy && !quiet.matches)
+        ui.animate(
+          [
+            { translate: "0 0" },
+            { translate: "-.8cqh .6cqh" },
+            { translate: ".6cqh -.4cqh" },
+            { translate: "0 0" },
+          ],
+          155,
+        );
+    } else cue(0, 0.48, 1 + n * 0.16);
+    const side = j % 2 ? 1 : -1;
+    if (!quiet.matches)
+      im.animate(
+        [
+          { filter: "brightness(2.3)", transform: "none" },
+          {
+            filter: "brightness(1.2)",
+            transform:
+              "translate(" +
+              side * (heavy ? 4 : 2) +
+              "cqh,-2cqh) rotate(" +
+              side * (heavy ? 10 : 5) +
+              "deg)",
+            offset: 0.28,
+          },
+          { transform: "rotate(" + -side * 3 + "deg)", offset: 0.72 },
+          { transform: "none" },
+        ],
+        { duration: 255 },
+      );
+    if (n === count - 1 && e.hp <= 0) {
+      im.animate(
+        [{ opacity: 1 }, { opacity: 1, offset: 0.53 }, { opacity: 0 }],
+        { duration: 302, fill: "forwards" },
+      );
+      if (!e.kid)
+        setTimeout(() => {
+          let item = new Image();
+          item.src = asset("f" + e.id + ".webp");
+          item.style.cssText =
+            "position:absolute;height:12cqh;left:" + x + "px;top:" + y + "px";
+          fx.append(item);
+          item.animate(
+            [
+              { scale: 0.3 },
+              { scale: 1.2, translate: "0 -7cqh" },
+              { scale: 0.1, translate: 40 - x + "px " + (20 - y) + "px" },
+            ],
+            580,
+          ).onfinish = () => item.remove();
+        }, 190);
+    }
+  }
+  for (let n = 0; n < count; n++)
+    setTimeout(() => strike(n), delay + n * interval);
+  return finish + 311;
+}
+
+loadSounds();
 function meet(list, first = false) {
   g.first = first;
   g.guard = 0;
@@ -576,10 +744,12 @@ function battle() {
         ).replace(
           "<button",
           '<button style="--a:' +
-            diff * 3 +
+            diff * 1.55 +
             "deg;--y:" +
-            Math.abs(diff) * 0.55 +
-            "cqh;width:min(21cqh," +
+            Math.abs(diff) * 0.24 +
+            "cqh;--lag:" +
+            (-j * 0.38 - ((performance.now() / 1000) % 3.6)) +
+            "s;width:min(21cqh," +
             74 / g.hand.length +
             'cqw)"',
         );
@@ -606,6 +776,7 @@ function eLabel(e) {
 }
 function pick(j) {
   if (locked) return;
+  cue(5, 0.53);
   handSlot = j;
   let i = g.hand[j];
   if (g.discard) {
@@ -659,10 +830,14 @@ function hit(j) {
   if (i == 17) g.guard += 8;
   if (!e) {
     g.notice = cards[i][0] + " • " + cards[i][2];
-    sound(380, 0.22, 760);
+    if ([2, 6, 17].includes(i)) {
+      cue(3, 0.42, 1.14);
+      toast("Guarda +" + { 2: 5, 6: 6, 17: 8 }[i]);
+    } else sound(380, 0.22, 760);
     go("battle");
     return;
   }
+  let priorShield = e.shield;
   let d = damage(i);
   g.power = 0;
   if (i == 7) g.guard = 0;
@@ -686,55 +861,17 @@ function hit(j) {
       ? "Na mochila • " + parts[e.id + (e.hp == 0 ? 6 : 0)]
       : "Dano " + d + " • " + names[e.id];
   locked = true;
-  sound(220, 0.24, 37, "triangle");
+
   let im = document.querySelectorAll(".mon")[j],
     r = im.getBoundingClientRect();
-  toast(
-    !e.hp ? "Corte exato!" : "−" + d,
-    (100 * (r.x + r.width / 2 - stage.getBoundingClientRect().x)) /
-      stage.clientWidth,
-  );
   let box = stage.getBoundingClientRect(),
     xx = r.x + r.width / 2 - box.x,
     yy = r.y + r.height / 2 - box.y;
-  burst(xx, yy, e.hp <= 0 ? 35 : 12);
-  if (e.hp <= 0) {
-    let d = new Image();
-    d.src = asset("f" + e.id + ".webp");
-    d.style.cssText =
-      "position:absolute;height:13cqh;left:" + xx + "px;top:" + yy + "px";
-    fx.append(d);
-    d.animate(
-      [
-        { scale: 0.4 },
-        { scale: 1.4, translate: "0 -12cqh" },
-        { scale: 0.2, translate: 40 - xx + "px " + (20 - yy) + "px" },
-      ],
-      900,
-    ).onfinish = () => d.remove();
-  }
-  im.animate(
-    [
-      { filter: "brightness(4)", translate: "-1cqh 0" },
-      { translate: "1cqh 0" },
-      { opacity: e.hp <= 0 ? 0 : 1 },
-    ],
-    { duration: 310, fill: "forwards" },
-  );
-  document
-    .querySelectorAll(".actor")[1]
-    .animate(
-      [
-        { rotate: "0deg" },
-        { rotate: "-58deg", translate: "-20cqw -8cqh" },
-        { rotate: "0deg" },
-      ],
-      260,
-    );
+  const impactTime = punchLine(i, e, d, j, im, xx, yy, priorShield);
   setTimeout(() => {
     if (!g.en.length) win();
     else go("battle");
-  }, 320);
+  }, impactTime);
 }
 function win() {
   g.bag.push(...g.drops);
@@ -1207,47 +1344,165 @@ function recipe() {
     r = recipes.findIndex((a) => a[1] == k);
   return k.length == 1 ? 7 : r < 0 ? 6 : r;
 }
+function station(content) {
+  return (
+    '<section class="kitchen" style="background-image:linear-gradient(#180f1e33,#200d10aa),url(' +
+    asset("kitchen.webp") +
+    ')">' +
+    content +
+    "</section>"
+  );
+}
+function pair(a, b) {
+  let k = [a % 6, b % 6].sort().join("");
+  let i = recipes.findIndex((r) => r[1] === k);
+  return i < 0 ? 6 : i;
+}
 function stove() {
   let p = g.picks,
-    i = recipe(),
-    [n, , f, v, d] = recipes[i],
-    ok = p.length == 2 || (g.last && p.length == 1);
-  return panel(
-    "Fogão · " + g.cooks + "/2 preparos",
-    "<p>Marmita " +
+    items = p.map((j) => g.bag[j]),
+    ok = p.length === 2 || (g.last && p.length === 1),
+    i = recipe();
+  let compatible = (j) =>
+    p.length === 1 && j !== p[0] && pair(items[0], g.bag[j]) !== 6;
+  let special = items.filter((id) => id >= 6).length;
+  let hint = "Escolha dois ingredientes.";
+  let pairNames = [
+    ...new Set(g.bag.filter((_, j) => compatible(j)).map((id) => parts[id])),
+  ];
+  if (!g.cooks) hint = "Fogão apagado. Siga pela despensa.";
+  else if (!g.bag.length) hint = "Sem ingredientes. Volte à despensa.";
+  else if (p.length === 1)
+    hint = pairNames.length
+      ? "Combina com " + pairNames.join(" ou ") + "."
+      : g.last
+        ? "Empane esta parte ou escolha outra."
+        : "Escolha mais uma parte para o caldo.";
+  else if (ok) hint = "Toque de novo para retirar uma parte.";
+  else if (g.last) hint = "Uma parte para empanar ou duas para combinar.";
+  else if (g.bag.length < 2) hint = "Falta uma parte. Busque mais na despensa.";
+  let suggested = [];
+  g.bag.forEach((a, j) =>
+    g.bag.slice(j + 1).forEach((b) => {
+      let id = pair(a, b);
+      if (
+        id !== 6 &&
+        !suggested.includes(id) &&
+        (!p.length || a === items[0] || b === items[0])
+      )
+        suggested.push(id);
+    }),
+  );
+  const [name, , f, values, effect] = recipes[i],
+    cut = [1, 3, 4].includes(i);
+  const dishes = suggested.length ? suggested.slice(0, 2) : [6];
+  let preview = ok
+    ? "<div class=recipeArt>" +
+      pic("f" + f, "") +
+      "</div><h2>" +
+      name +
+      "</h2><div class=benefit>" +
+      effect +
+      "</div><div class=levels>" +
+      ["Básico", "No ponto", "Perfeito"]
+        .map(
+          (level, k) =>
+            "<div>" +
+            level +
+            "<strong>+" +
+            values[Math.min(2, k + special)] +
+            "</strong></div>",
+        )
+        .join("") +
+      "</div><p>" +
+      (special
+        ? "★ Bônus de qualidade já incluído."
+        : cut
+          ? "Acerte três cortes na faixa dourada."
+          : "Tire do fogo na faixa dourada.") +
+      "</p>"
+    : "<h2>" +
+      (g.bag.length < 2 ? "Próximo passo" : "Combinações") +
+      "</h2>" +
+      (g.bag.length < 2
+        ? "<p>" + hint + "</p>"
+        : dishes
+            .map((k) => {
+              const [n, key, f] = recipes[k];
+              return (
+                "<div class=idea>" +
+                pic("f" + f) +
+                "<div><strong>" +
+                n +
+                "</strong><br>" +
+                (key
+                  ? key
+                      .split("")
+                      .map((k) => parts[k])
+                      .join(" + ")
+                  : "Duas partes quaisquer") +
+                "</div></div>"
+              );
+            })
+            .join("")) +
+      "<p>★ Uma parte especial melhora o prato em um nível.</p>";
+  const tray = g.bag
+    .map((id, j) =>
+      btn(
+        "<span class=plate>" +
+          food(id) +
+          (p.includes(j) ? "<b>✓</b>" : "") +
+          "</span><strong>" +
+          (id > 5 ? "★ " : "") +
+          parts[id] +
+          "</strong>",
+        "choose(" + j + ")",
+        "ingredient " +
+          (p.includes(j) ? "picked" : compatible(j) ? "match" : ""),
+        !g.cooks,
+      ),
+    )
+    .join("");
+  return station(
+    "<header><h1>Fogão da Nica</h1><div>Preparos " +
+      g.cooks +
+      "/2　•　Marmita " +
       g.meals.length +
-      "/3 · Escolha duas partes" +
-      (g.last ? " ou uma para empanar" : "") +
-      "</p>" +
+      "/3</div></header><main class=bench><article class=pantry><h2>" +
+      hint +
+      '</h2><div class="tray scroll">' +
+      tray +
+      "</div><div class=slots>" +
+      [0, 1]
+        .map(
+          (j) =>
+            "<span>" +
+            (items[j] != null
+              ? food(items[j]) + parts[items[j]]
+              : g.last && j === 1
+                ? "Opcional"
+                : "Ingrediente " + (j + 1)) +
+            "</span>",
+        )
+        .join("<b>＋</b>") +
+      "</div></article><aside class=notebook>" +
+      preview +
+      "</aside></main>" +
       row(
-        g.bag
-          .map((a, j) =>
-            btn(part(a), "choose(" + j + ")", p.includes(j) ? "gold" : "cream"),
-          )
-          .join(""),
-        "wrap scroll",
-      ) +
-      (ok
-        ? row(
-            pic("f" + f, "", "height:14cqh") +
-              "<p>" +
-              n +
-              " · " +
-              ([1, 3, 4].includes(i) ? "Tábua" : "Frigideira") +
-              "<br>+" +
-              v.join(" / ") +
-              " " +
-              d +
-              " · ★ +" +
-              p.filter((j) => g.bag[j] >= 6).length +
-              " nível</p>",
-          )
-        : "<p>★ Partes especiais melhoram o ponto do prato.</p>") +
-      row(
-        btn("Cozinhar", "prepare()", "gold", !ok || !g.cooks) +
+        btn(
+          opt.auto
+            ? "Preparo automático"
+            : ok && cut
+              ? "Cozinhar • Tábua"
+              : "Cozinhar",
+          "prepare()",
+          "gold",
+          !ok || !g.cooks,
+        ) +
           btn("Treinar", "cook(0,true)") +
           btn("Caderno", "book()") +
           btn("Sair", "explore()", "dark"),
+        "tools",
       ),
   );
 }
@@ -1278,15 +1533,22 @@ function cook(i, practice = false, replace = -1) {
   let cut = [1, 3, 4].includes(i);
   mode = "cooking";
   mini = { i, cut, practice, replace, t: 0, hits: 0, n: 0, x: 0, done: false };
-  ui.innerHTML = panel(
-    recipes[i][0],
-    '<div style="position:relative">' +
+  ui.innerHTML = station(
+    "<h1>" +
+      recipes[i][0] +
+      "</h1><h2>" +
+      (cut
+        ? "Acerte o centro nas três fatias."
+        : "Aperte na faixa dourada para o ponto perfeito!") +
+      "</h2>" +
+      '<div style="position:relative">' +
       pic("f" + (cut ? 13 : 12), "", "height:36cqh") +
       pic(
         "f" + recipes[i][2],
         "",
         "position:absolute;left:25%;top:32%;width:45%;animation:breathe 1s infinite",
       ) +
+      (cut ? "" : "<span class=steam></span>") +
       "</div><h2 id=status>" +
       (cut ? "Corte no centro · 0/3" : "Cru · Cozido · Perfeito · Queimado") +
       "</h2><div class=bar " +
@@ -1294,16 +1556,20 @@ function cook(i, practice = false, replace = -1) {
         ? 'style="background:linear-gradient(90deg,#705040 38%,gold 38% 62%,#705040)"'
         : "") +
       "><i id=needle></i></div>" +
-      btn(cut ? "Cortar" : "Tirar do fogo", "tap()", "big") +
-      btn("Cancelar", 'go("stove")'.replaceAll('"', "'"), "dark"),
+      row(
+        btn(cut ? "Cortar" : "Tirar do fogo", "tap()", "big gold") +
+          btn("Cancelar", 'go("stove")'.replaceAll('"', "'"), "dark"),
+      ),
   );
   focusAt(0);
   if (opt.auto && !practice) ready(1);
+  else if (!cut) cue(4, 0.52, opt.slow ? 0.5 : 1);
 }
 function tap() {
   let m = mini;
   if (!m || m.ball || modal) return;
-  sound(m.cut ? 250 : 560, 0.18, 110);
+  if (m.cut) cue(0, 0.75, 1.3);
+  else sound(560, 0.18, 110);
   if (!m.cut)
     return ready(
       m.x < 0.35 || m.x >= 0.82 ? 0 : m.x >= 0.7 - (g.spice ? 0.06 : 0) ? 2 : 1,
@@ -1324,6 +1590,7 @@ function sliceEnd() {
     "Fatia " + (m.n + 1) + "/3 · " + m.hits + " acertos";
 }
 function ready(q) {
+  samples[4].pause();
   let { practice, i, replace } = mini;
   mini = null;
   if (!practice) {
@@ -1346,7 +1613,16 @@ function dish() {
   return panel(
     (p ? "Treino · " : "") + ["Quebrou o galho", "No ponto", "Perfeito!"][q],
     pic("f" + recipes[i][2], "", "height:34cqh") +
-      row(desc([i, q])) +
+      "<h2>" +
+      recipes[i][0] +
+      "</h2><p>+" +
+      recipes[i][3][q] +
+      " " +
+      recipes[i][4] +
+      "</p>" +
+      (p
+        ? "Treino grátis"
+        : "Guardado na marmita. Escolha antes da próxima batalha.") +
       "<p>" +
       [
         "Era pra duas pessoas. Agora é pra uma.",
@@ -1738,7 +2014,9 @@ document.addEventListener("pointerdown", () => {
 document.addEventListener(
   "click",
   (e) => {
-    if (e.target.closest("button")) sound(480, 0.055, 260);
+    if (e.target.closest(".ingredient")) cue(5, 0.65, 0.8);
+    else if (e.target.closest("button:not(.card):not(.foe)"))
+      sound(480, 0.055, 260);
   },
   true,
 );

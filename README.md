@@ -1,10 +1,14 @@
-# Masmorra à Milanesa · 0.1.2
+# Masmorra à Milanesa · 0.1.3
 
 **O cardápio revida.** Explore a Despensa Municipal, enfrente monstros com cartas e prepare uma refeição antes de encarar o Chef Mil-Folhas.
 
 [Jogar no navegador](https://lochesystem.github.io/masmorra-a-milanesa/)
 
 Escolha uma carta e depois o alvo. Um corte com dano exato rende uma parte especial. Combine duas partes no fogão e tente acertar a faixa dourada.
+
+## Novidades da versão 0.1.3
+
+As 20 cartas ganharam ilustrações e molduras novas. Cada golpe tem som, reação do inimigo e indicação de dano. No fogão, selecione uma parte para ver combinações e confira os bônus da receita antes de cozinhar.
 
 ## Controles
 
