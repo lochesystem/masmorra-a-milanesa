@@ -146,7 +146,16 @@ function ailmentArt(who) {
         '<span style="--tone:' +
         color +
         '">' +
-        (isPlayer ? name + " · " + desc : k === "poison" ? "Veneno −3" : name) +
+        (isPlayer
+          ? '<em class="tinyFx">' +
+            drawAilment(k) +
+            "</em>" +
+            name +
+            " · " +
+            desc
+          : k === "poison"
+            ? "Veneno −3"
+            : name) +
         " ×" +
         who.effects[k] +
         "</span>"
@@ -157,14 +166,66 @@ function ailmentArt(who) {
     return (
       '<div class="nicaFx" style="--glow:' + tone + '">' + chips + "</div>"
     );
+  return '<span class="foeFx">' + chips + "</span>";
+}
+// The effects share the pose's bounds but live outside the recycled sprite.
+function drawAilment(k) {
+  const svg = (cls, view, art) =>
+    '<svg aria-hidden="true" class="' +
+    cls +
+    '" viewBox="' +
+    view +
+    '">' +
+    art +
+    "</svg>";
+  if (k === "mute")
+    return svg(
+      "hushSign",
+      "0 0 100 88",
+      `
+ <path d="M20 23L49 5 80 23" stroke="#2c1625" stroke-width="6" fill="none"/>
+ <rect x="3" y="16" width="94" height="69" rx="13" fill="#864259" stroke="#2e1627" stroke-width="5"/>
+ <rect x="5" y="14" width="90" height="65" rx="11" fill="#fff0be" stroke="#311828" stroke-width="4"/>
+ <g fill="#673345"><circle cx="14" cy="46" r="3"/><circle cx="86" cy="46" r="3"/></g>
+ <path fill="#311929" d="M30 40H38L50 29V64L38 53H30Z"/>
+ <path d="M55 39Q62 46 55 53M61 34Q73 46 61 58" fill="none" stroke="#311929" stroke-linecap="round" stroke-width="4"/>
+ <g stroke="#e12533" fill="none" stroke-width="6"><circle cx="50" cy="46" r="27"/><path d="M31 27L69 65"/></g>`,
+    );
+  if (k === "stun") {
+    const star = svg(
+      "orbitStar",
+      "0 0 32 32",
+      '<path d="M16 2 20 11 30 12 23 19 25 30 16 24 7 30 9 19 2 12 12 11Z" fill="#ffdc23" stroke="#512333" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 7 17 14 10 15 14 12Z" fill="#fffbd0"/>',
+    );
+    return (
+      '<span class="starRing" aria-hidden="true">' + star.repeat(3) + "</span>"
+    );
+  }
+  if (k === "shock") {
+    const bolt = svg(
+      "arc",
+      "0 0 48 94",
+      `<path d="M31 3 5 43 23 40 10 67 24 63 15 91 44 51 29 54 42 27 22 31Z" fill="#ebffff" stroke="#203458" stroke-width="6" stroke-linejoin="round"/><path d="M31 3 5 43 23 40 10 67 24 63 15 91 44 51 29 54 42 27 22 31Z" fill="#f8ffff" stroke="#53eaff" stroke-width="2.5" stroke-linejoin="round"/>`,
+    );
+    return (
+      '<span class="staticBurst" aria-hidden="true">' +
+      bolt.repeat(3) +
+      "</span>"
+    );
+  }
   return (
-    '<span class="ailAura fx-' +
-    keys[0] +
-    '" style="--glow:' +
-    tone +
-    '"><i></i><i></i><i></i></span><span class="foeFx">' +
-    chips +
+    '<span class="toxicMist" aria-hidden="true">' +
+    "<i></i>".repeat(4) +
+    "<b></b>".repeat(8) +
     "</span>"
+  );
+}
+function affectedActor(e) {
+  const body = actorFrame(e);
+  const keys = Object.keys(e.effects || {});
+  if (!keys.length) return body;
+  return (
+    '<span class="fxRig">' + body + keys.map(drawAilment).join("") + "</span>"
   );
 }
 async function statusTurn(e, j, d, foes) {

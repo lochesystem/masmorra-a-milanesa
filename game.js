@@ -343,7 +343,7 @@ function settings() {
             ) +
             (mode != "home" ? btn("Menu", "closePop();home()", "red") : ""),
         ) +
-        "<small>v0.3.5 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
+        "<small>v0.3.6 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
     ),
   );
 }
@@ -907,7 +907,7 @@ function rivals(i, target) {
                 "</span>"
               : "") +
             ailmentArt(e) +
-            actorFrame(e) +
+            affectedActor(e) +
             "<span class=name>" +
             eLabel(e) +
             (target
