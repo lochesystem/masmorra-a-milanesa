@@ -20,27 +20,35 @@ function actorFrame(e) {
     "</span>"
   );
 }
+const requestedPose = new WeakMap();
 function poseTo(body, src, ms = 130) {
   if(body.dataset.fury!=null)src=asset("rage"+body.dataset.fury+".webp");
+  requestedPose.set(body,src);
   const old = body.lastElementChild;
   if (!old || old.getAttribute("src") === src) return;
   const next = new Image();
   next.className = "foePose";
   next.src = src;
-  body.replaceChildren(old, next);
-  if (quiet.matches) {
-    old.remove();
-    return;
+  // Keep the current pose visible until its replacement has decoded.
+  if(next.complete && next.naturalWidth) swap();
+  else next.decode().then(swap).catch(()=>{});
+  function swap(){
+    if(!body.isConnected || requestedPose.get(body)!==src || body.lastElementChild!==old)return;
+    body.replaceChildren(old, next);
+    if (quiet.matches) {
+      old.remove();
+      return;
+    }
+    old.getAnimations().forEach((a) => a.cancel());
+    old.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: ms,
+      fill: "forwards",
+    }).onfinish = () => old.remove();
+    next.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: ms,
+      easing: "ease-out",
+    });
   }
-  old.getAnimations().forEach((a) => a.cancel());
-  old.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: ms,
-    fill: "forwards",
-  }).onfinish = () => old.remove();
-  next.animate([{ opacity: 0 }, { opacity: 1 }], {
-    duration: ms,
-    easing: "ease-out",
-  });
 }
 function prepareStrike(body, e, def) {
   if (e.id >= 6) return poseTo(body, asset("strike" + e.id + ".webp"), 145);

@@ -72,7 +72,7 @@ let g,
 const tracks = Array.from({ length: 6 + floorSongs.length }, (_, i) => {
   if (i === 2 || i === 4) return new DuelTrack(i);
   const a = new Audio();
-  a.preload = i >= 6 ? "none" : "auto";
+  a.preload = i === 0 ? "auto" : "none";
   a.src = asset((i >= 6 ? "floor" + (i - 6) : i) + ".mp3");
   if (i >= 6)
     a.onerror = () => {
@@ -245,6 +245,7 @@ function home() {
   key = campaignKey;
   if (mode === "cooking") samples[4].pause();
   mode = "home";
+  artQueue.clear();
   clearNicaFX();
   syncHearing();
   tuneLight();
@@ -507,6 +508,7 @@ function render() {
   if (mode === "story") beginReading();
   if (mode === "battle" || mode === "meal") stageFight(from);
   finishGearRender();
+  prepareScene(from);
   syncThumb();
   restoreFocus(previous);
 }
@@ -570,16 +572,12 @@ const cards = [
   ["Improviso", 1, "5 guarda e +1 carga • temporária"],
 ];
 const samples = [],
-  hurtSprites = [],
   quiet = matchMedia("(prefers-reduced-motion: reduce)");
 function loadSounds() {
   for (let i = 0; i < 6; i++) {
     const el = new Audio(asset("effect" + i + ".mp3"));
     el.preload = "auto";
     samples.push(el);
-    const image = new Image();
-    image.src = asset("ouch" + i + ".webp");
-    hurtSprites.push(image);
   }
 }
 function cue(i, strength = 1, rate = 1) {
@@ -670,7 +668,7 @@ function punchLine(i, e, d, j, im, x, y, block) {
     if (n === 0) {
       poseTo(
         im,
-        e.id < 6 ? hurtSprites[e.id].src : asset("hurt" + e.id + ".webp"),
+        e.id < 6 ? asset("ouch"+e.id+".webp") : asset("hurt" + e.id + ".webp"),
         70,
       );
       cue(heavy ? 1 : 0, 1, i === 5 ? 1.2 : 1);
@@ -1200,8 +1198,7 @@ const moves = [
   ["Nuvem de esporos", "POF!", "#b4ee5a"],
   ["Garfo e faca", "TCHÁ!", "#ff834b"],
 ];
-for (const n of [0, 1, 2, 3, 4, 5, 7, 8])
-  new Image().src = asset("b" + n + ".webp");
+
 function transient(cls, html, time) {
   const node = document.createElement("div");
   node.className = cls;
@@ -1499,12 +1496,13 @@ function build() {
     const T = THREE;
     const props = new Map(),
       manager = new T.LoadingManager(),
-      loader = new T.TextureLoader(manager);
+      loader = new T.TextureLoader(manager),
+      propLoader = new T.TextureLoader();
     function loadProp(name) {
       if (!props.has(name))
         props.set(
           name,
-          loader.load(asset(name + ".webp"), (t) => {
+          propLoader.load(asset(name + ".webp"), (t) => {
             t.colorSpace = T.SRGBColorSpace;
           }),
         );
@@ -1685,6 +1683,7 @@ function view(t, handingOff = false) {
       if (o.userData.kind === "K" && !quiet.matches)
         o.position.y = 1.18 + 0.065 * Math.sin(t / 330);
       o.visible =
+        !!o.material.map.image &&
         !(g.cleared && o.userData.kind === "G") &&
         !((handingOff || mode==="stash") && o.userData.key === pos()) &&
         !g.done[o.userData.key] &&
@@ -1714,7 +1713,7 @@ function step(rot, reverse = false) {
     for(let i=0;i<4;i++)new Image().src=asset("coffer"+((ahead==="O"?8:ahead==="B"?0:4)+i)+".webp");
   }
   if (ambush && !quiet.matches) {
-    for (const id of squad(ahead))
+    for (const id of squad(ahead,pos()+dx+dy*width()))
       new Image().src = asset(sprite(id) + ".webp");
     ui.querySelectorAll(".navigator,.corner").forEach((el) =>
       el.animate([{ opacity: 1 }, { opacity: 0 }], {

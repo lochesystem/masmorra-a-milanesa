@@ -379,7 +379,7 @@ async function volley(e, j, d, foe, im, msg) {
     cue(1, 0.84);
     poseTo(
       im,
-      e.id < 6 ? hurtSprites[e.id].src : asset("hurt" + e.id + ".webp"),
+      e.id < 6 ? asset("ouch"+e.id+".webp") : asset("hurt" + e.id + ".webp"),
       80,
     );
     if (!quiet.matches)

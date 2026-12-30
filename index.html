@@ -4,6 +4,10 @@
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
   /><title>Masmorra à Milanesa • O cardápio revida</title>
+  <link rel="preload" as="image" href="title.webp?v=028" fetchpriority="high">
+  <link rel="preload" as="font" href="font.ttf" crossorigin>
+  <script defer src="three.min.js"></script>
+  <link rel="stylesheet" href="quest.css?v=033"><script defer src="world.js?v=041"></script><script defer src="story.js?v=028"></script><script defer src="defense.js?v=044"></script><script defer src="campaign.js?v=041"></script><script defer src="tactics.js?v=033"></script><script defer src="workshop.js?v=028"></script><script defer src="motion.js?v=044"></script><script defer src="thumb.js?v=031"></script><script defer src="chatter.js?v=031"></script><script defer src="marquee.js?v=028"></script><script defer src="prep.js?v=038"></script><script defer src="corridors.js?v=031"></script><script defer src="lesson.js?v=038"></script><script defer src="pantry.js?v=031"></script><script defer src="lights.js?v=031"></script><script defer src="journey.js?v=034"></script><script defer src="brigade.js?v=034"></script><script defer src="roster.js?v=034"></script><script defer src="status.js?v=041"></script><link rel="stylesheet" href="status.css?v=037"><script defer src="duels.js?v=038"></script><script defer src="skillet.js?v=041"></script><link rel="stylesheet" href="skillet.css?v=038"><link rel="stylesheet" href="finds.css?v=043"><script defer src="finds.js?v=043"></script><script defer src="fury.js?v=041"></script><script defer src="art.js?v=044"></script><script defer src="game.js?v=0.4.4"></script>
   <style>
     #stage > canvas[hidden] {
       display: none !important;
@@ -11,6 +15,7 @@
     @font-face {
       font-family: A;
       src: url(font.ttf);
+      font-display: swap;
     }
     * {
       box-sizing: border-box;
@@ -36,7 +41,7 @@
       isolation: isolate;
       overflow: hidden;
       position: relative;
-      background: #261629 url(bg.webp) center/cover;
+      background: #261629 center/cover;
       container-type: size;
     }
     #ui,
@@ -1638,6 +1643,4 @@
   <div id="fx"></div>
     <div id="pause" hidden></div>
   </div>
-  <script src="three.min.js"></script>
-  <link rel="stylesheet" href="quest.css?v=033"><script src="world.js?v=041"></script><script src="story.js?v=028"></script><script src="defense.js?v=041"></script><script src="campaign.js?v=041"></script><script src="tactics.js?v=033"></script><script src="workshop.js?v=028"></script><script src="motion.js?v=041"></script><script src="thumb.js?v=031"></script><script src="chatter.js?v=031"></script><script src="marquee.js?v=028"></script><script src="prep.js?v=038"></script><script src="corridors.js?v=031"></script><script src="lesson.js?v=038"></script><script src="pantry.js?v=031"></script><script src="lights.js?v=031"></script><script src="journey.js?v=034"></script><script src="brigade.js?v=034"></script><script src="roster.js?v=034"></script><script src="status.js?v=041"></script><link rel="stylesheet" href="status.css?v=037"><script src="duels.js?v=038"></script><script src="skillet.js?v=041"></script><link rel="stylesheet" href="skillet.css?v=038"><link rel="stylesheet" href="finds.css?v=043"><script src="finds.js?v=043"></script><script src="fury.js?v=041"></script><script src="game.js?v=0.4.3"></script>
 </html>
