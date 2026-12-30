@@ -3,11 +3,15 @@
 const approachDistance = 2.85;
 const bodies = new WeakMap();
 function actorFrame(e) {
-  const size = g.boss
-    ? "height:43cqh;width:40cqw"
-    : g.en.length > 2
-      ? "width:21cqw"
-      : "";
+  const size = e.job
+    ? "height:26cqh;width:20cqw"
+    : e.leader
+      ? "height:39cqh;width:28cqw"
+      : g.boss
+        ? "height:43cqh;width:40cqw"
+        : g.en.length > 2
+          ? "width:21cqw"
+          : "";
   return (
     '<span class="mon" style="' +
     size +

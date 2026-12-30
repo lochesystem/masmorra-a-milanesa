@@ -251,7 +251,7 @@ async function volley(e, j, d, foe, im, msg) {
     if (turnState !== g) return;
     if (ok) {
       g.parries++;
-      flare(32,57,"parry");
+      flare(32, 57, "parry");
       cue(3, 1, 1.25);
       labelAt(
         33,
@@ -296,14 +296,14 @@ async function volley(e, j, d, foe, im, msg) {
     let force = Math.min(5, 2 + count) + (g.dining?.i === 3 ? g.dining.v : 0);
     let hit = Math.max(0, force - e.shield);
     e.shield = Math.max(0, e.shield - force);
-    flare(x,y,"heavy");
+    flare(x, y, "heavy");
     e.hp -= hit;
     if (e.hp <= 0) drop(e);
     labelAt(
       x,
       y - 8,
       "DEVOLVEU!",
-      "−" + hit + " PV" + (e.hp === 0 ? " • Corte exato!" : ""),
+      "−" + hit + " PV" + (e.hp === 0 && !e.job ? " • Corte exato!" : ""),
       false,
     );
     cue(1, 0.84);

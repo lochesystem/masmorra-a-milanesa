@@ -72,15 +72,18 @@ let g,
 const tracks = Array.from({ length: 6 + floorSongs.length }, (_, i) => {
   const a = new Audio();
   a.preload = i >= 6 ? "none" : "auto";
-  a.src = asset((i>=6 ? "floor"+(i-6) : i) + ".mp3");
-  if(i>=6) a.onerror=()=>{ if(cur===i) music(1); };
+  a.src = asset((i >= 6 ? "floor" + (i - 6) : i) + ".mp3");
+  if (i >= 6)
+    a.onerror = () => {
+      if (cur === i) music(1);
+    };
   a.loop = i != 5;
   a.volume = 0;
   return a;
 });
 function music(i) {
   if ($("#studio")) return;
-  if(i<0 || !tracks[i] || tracks[i].error) i=1;
+  if (i < 0 || !tracks[i] || tracks[i].error) i = 1;
   if (cur == 5 && i == 5 && tracks[5].ended) return;
   if (cur != i) {
     cur = i;
@@ -324,7 +327,8 @@ function settings() {
               "Cozinha " + (opt.auto ? "automática" : "manual"),
               "toggle(1)",
             ) +
-            btn("Analógico " + thumbModes[opt.thumb || 0], "toggleThumb()") + btn("Luz · " + lightModes[opt.light || 0], "changeLight()"),
+            btn("Analógico " + thumbModes[opt.thumb || 0], "toggleThumb()") +
+            btn("Luz · " + lightModes[opt.light || 0], "changeLight()"),
         ) +
         row(
           btn("Voltar", "closePop()") +
@@ -339,7 +343,7 @@ function settings() {
             ) +
             (mode != "home" ? btn("Menu", "closePop();home()", "red") : ""),
         ) +
-        "<small>v0.3.2 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
+        "<small>v0.3.3 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
     ),
   );
 }
@@ -454,7 +458,9 @@ function render() {
           ? 0
           : mode == "won"
             ? 5
-            : g.region && !lesson && floorSongs[region().chapter-1] ? 5+region().chapter : 1,
+            : g.region && !lesson && floorSongs[region().chapter - 1]
+              ? 5 + region().chapter
+              : 1,
   );
   ui.innerHTML = {
     arrange: arrangeUI,
@@ -601,7 +607,7 @@ function punchLine(i, e, d, j, im, x, y, block) {
     "</strong><span>" +
     (block >= d ? "Bloqueou" : "−" + (d - block) + " PV") +
     "</span>" +
-    (e.hp === 0 && !e.kid ? "<em>Corte exato!</em>" : "");
+    (e.hp === 0 && !e.kid && !e.job ? "<em>Corte exato!</em>" : "");
   let delay = heavy ? 110 : 63,
     interval = 175,
     finish = delay + (count - 1) * interval;
@@ -630,7 +636,7 @@ function punchLine(i, e, d, j, im, x, y, block) {
     );
   function strike(n) {
     if (!im.isConnected) return;
-    flare(...point(im),block>=d?"guard":heavy?"heavy":"cut");
+    flare(...point(im), block >= d ? "guard" : heavy ? "heavy" : "cut");
     const cut = document.createElement("div");
     cut.className = "strike " + (heavy ? "crack" : "");
     cut.style.cssText =
@@ -697,7 +703,7 @@ function punchLine(i, e, d, j, im, x, y, block) {
         [{ opacity: 1 }, { opacity: 1, offset: 0.53 }, { opacity: 0 }],
         { duration: 600, fill: "forwards" },
       );
-      if (!e.kid)
+      if (!e.kid && !e.job)
         setTimeout(() => {
           let item = new Image();
           item.src = asset(ingredientArt(lootType(e.id)) + ".webp");
@@ -743,6 +749,8 @@ function meet(list, first = false) {
       hits: 0,
     };
   });
+  g.crew = null;
+  if (g.boss && brigades[list[0]]) formBrigade(g.en[0]);
   g.turn = 1;
   g.phase = 0;
   g.crust = g.guard = 0;
@@ -767,7 +775,8 @@ function draw(n) {
   }
 }
 function turn(n = 0) {
-  handSlot = aimSlot = 0;
+  handSlot = 0;
+  aimSlot = g.crew ? g.en.findIndex((e) => e.leader) : 0;
   g.energy = 3 + (g.extra > 0 ? 1 : 0);
   if (g.extra > 0) g.extra--;
   const meal = g.dining;
@@ -792,6 +801,7 @@ function turn(n = 0) {
   go("battle");
 }
 function intent(e) {
+  if (e.job) return crewJob(e) === "attack" ? crewPower(e) : 0;
   if (e.id >= 18)
     return [
       8,
@@ -820,6 +830,7 @@ function intent(e) {
   return [6, 8, 5, e.hits >= 2 ? 5 : 14, 6][i];
 }
 function tell(e) {
+  if (e.job) return crewIntent(e);
   if (e.id === 22 && intent(e) < 0) return "◆ Aliado +8";
   if (e.id >= 6 && e.id < 18) return warning(e);
   let d = intent(e);
@@ -850,17 +861,25 @@ function hands() {
   );
 }
 function damage(i) {
-  return (
+  return Math.max(
+    0,
     (i == 5 ? aim : i == 7 ? g.guard : cards[i]?.[3]) +
-    g.power +
-    (g.firstBite || 0)
+      g.power +
+      (g.firstBite || 0) -
+      (g.crew?.weak || 0),
   );
 }
 function rivals(i, target) {
   return (
     hands() +
     hud() +
-    '<div class="foes row">' +
+    (g.crew
+      ? '<div class="roundBadge">Rodada ' +
+        g.turn +
+        (g.crew.weak ? " · Próximo golpe −" + g.crew.weak : "") +
+        '</div><div class="foes row brigade">' +
+        crewGaps()
+      : '<div class="foes row">') +
     g.en
       .map((e, j) => {
         let plan = target ? strikePlan(e, i) : null,
@@ -881,21 +900,23 @@ function rivals(i, target) {
             eLabel(e) +
             (target
               ? " → " +
-                (h == 0
-                  ? "★ " + parts[lootType(e.id) + 6]
-                  : h < 0
-                    ? "Excesso " + -h
-                    : h +
-                      " PV" +
-                      (plan.shield ? " ◆" + plan.shield : "") +
-                      (e.id === 18 && plan.shell
-                        ? " · Escudo " + plan.shell
-                        : ""))
+                (h <= 0 && e.job
+                  ? "Volta na rodada " + (g.turn + 3)
+                  : h == 0
+                    ? "★ " + parts[lootType(e.id) + 6]
+                    : h < 0
+                      ? "Excesso " + -h
+                      : h +
+                        " PV" +
+                        (plan.shield ? " ◆" + plan.shield : "") +
+                        (e.id === 18 && plan.shell
+                          ? " · Escudo " + plan.shell
+                          : ""))
               : "") +
             bar(e.hp, e.max) +
             "</span>",
           "hit(" + j + ")",
-          "foe",
+          e.job ? "foe helper wing" + e.slot : e.leader ? "foe leader" : "foe",
           mode === "meal",
         );
       })
@@ -920,7 +941,12 @@ function battle() {
       ? "Escolha uma carta para descartar"
       : target
         ? "Escolha o alvo · " + damage(i) + " de dano antes da defesa"
-        : g.notice + " · Risco: −" + total + " PV") +
+        : (g.crew && g.notice.startsWith("Acerte o dano")
+            ? "Derrube o chefe para eliminar a equipe"
+            : g.notice) +
+          " · Risco: −" +
+          total +
+          " PV") +
     '</div><div class="hand row">' +
     g.hand
       .map((c, j) => {
@@ -980,7 +1006,7 @@ function pick(j) {
   render();
 }
 function drop(e) {
-  if (e.kid) return;
+  if (e.kid || crewDefeat(e)) return;
   g.kills++;
   g.drops.push(lootType(e.id));
   if (!e.hp) {
@@ -1002,7 +1028,7 @@ function hit(j) {
     g.defenses++;
     g.guard += g.guardBonus || 0;
   }
-  if (g.en[0]?.id === 13 && cards[i][3]) g.en[0].shield = 0;
+  if (cards[i][3]) for (const foe of g.en) if (foe.id === 13) foe.shield = 0;
   g.energy -= cards[i][1];
   g.hand.splice(sel, 1);
   if (![4, 13, 14].includes(i)) g.bin.push(i);
@@ -1036,6 +1062,7 @@ function hit(j) {
   let plan = strikePlan(e, i),
     d = plan.raw,
     priorShield = d - plan.loss;
+  if (g.crew) g.crew.weak = 0;
   const cracked = e.shell && !plan.shell;
   g.power = 0;
   g.firstBite = 0;
@@ -1050,7 +1077,13 @@ function hit(j) {
   if (e.hp <= 0) {
     if (i == 1) g.guard += Math.min(6, -e.hp);
     drop(e);
-    g.en.splice(j, 1);
+    if (e.leader) g.en = [];
+    else g.en.splice(j, 1);
+    if (g.crew)
+      aimSlot = Math.max(
+        0,
+        g.en.findIndex((x) => x.leader),
+      );
   } else if (e.id == 2 && !e.kid && !e.split && e.hp < 8) {
     e.split = true;
     g.en.push({ ...e, kid: true, hp: 4, max: 4 });
@@ -1058,7 +1091,9 @@ function hit(j) {
   if (e.id == 5 && e.hp <= 32 && !g.phase) g.phase = 1;
   g.notice =
     e.hp <= 0
-      ? "Na mochila • " + parts[lootType(e.id) + (e.hp == 0 ? 6 : 0)]
+      ? e.job
+        ? names[e.id] + " volta na rodada " + (g.turn + 3)
+        : "Na mochila • " + parts[lootType(e.id) + (e.hp == 0 ? 6 : 0)]
       : (cracked ? "Defesa quebrada! • " : "") +
         "Dano " +
         plan.loss +
@@ -1080,6 +1115,7 @@ function hit(j) {
   }, impactTime);
 }
 function win() {
+  g.crew = null;
   g.bag.push(...g.drops);
   g.gold += 5;
   if (g.boss) return afterFight();
@@ -1170,7 +1206,7 @@ function absorb(d, e) {
       e.hp -= 3;
       if (e.hp <= 0) {
         drop(e);
-        g.crumb = g.boss;
+        g.crumb = g.boss && !e.job;
       }
     }
   }
@@ -1178,7 +1214,7 @@ function absorb(d, e) {
   return d;
 }
 function reaction(id, d, amount, n, count) {
-  flare(21,69,d>0?"hurt":"guard");
+  flare(21, 69, d > 0 ? "hurt" : "guard");
   const hurt = d > 0,
     soft = quiet.matches;
   const head = ui.querySelector(".top"),
@@ -1257,6 +1293,7 @@ async function enemyAction(e, j, d, foes) {
   const foe = foes[j],
     im = foe.querySelector(".mon"),
     def = d < 0;
+  if (e.job && crewJob(e) !== "attack") return serveBoss(e, foe, im, foes);
   const target =
     def && (e.id === 4 || e.id === 22) && g.en[(j + 1) % foes.length].hp > 0
       ? (j + 1) % foes.length
@@ -1350,8 +1387,14 @@ async function endTurn(force = false) {
       e.shield = 0;
       foes[j].querySelector(".name").innerHTML = eLabel(e) + bar(e.hp, e.max);
     });
-    for (let j = 0; j < foes.length && g.hp; j++)
-      await enemyAction(g.en[j], j, intents[j], foes);
+    if (g.crew) g.crew.weak = 0;
+    const order = g.en.map((_, i) => i);
+    if (g.crew)
+      order.sort((a, b) => Number(!!g.en[b].leader) - Number(!!g.en[a].leader));
+    for (const j of order) {
+      if (!g.hp || (g.crew && !g.en.some((x) => x.leader && x.hp > 0))) break;
+      if (g.en[j].hp > 0) await enemyAction(g.en[j], j, intents[j], foes);
+    }
   } finally {
     ui.inert = false;
     ui.classList.remove("responding");
@@ -1361,6 +1404,7 @@ async function endTurn(force = false) {
   g.guard = 0;
   g.bin.push(...g.hand.splice(0));
   g.turn++;
+  if (g.hp) crewReturn();
   g.costs = [];
   g.defenses = 0;
   for (let e of g.en) e.hits = 0;
@@ -1433,17 +1477,9 @@ function build() {
             if (tile(x + dx, y + dz) != "#") continue;
             let a = X + dx * 2,
               b = Z + dz * 2;
-            const wall = face(x,y,dx,dz);
-            if (pantryFX && wall === mats[2]) pantryFX.torch(a,b,dx,dz);
-            brick(
-              wall,
-              a,
-              1.9,
-              b,
-              dx ? 0.12 : 4,
-              3.8,
-              dz ? 0.12 : 4,
-            );
+            const wall = face(x, y, dx, dz);
+            if (pantryFX && wall === mats[2]) pantryFX.torch(a, b, dx, dz);
+            brick(wall, a, 1.9, b, dx ? 0.12 : 4, 3.8, dz ? 0.12 : 4);
             for (let h of [0.08, 3.73])
               brick(wood, a, h, b, dx ? 0.33 : 4, 0.17, dz ? 0.33 : 4);
           }
@@ -1858,7 +1894,9 @@ function desc([i, q]) {
 }
 function meal() {
   const hint = g.boss
-    ? "Apare os arremessos. Use Guarda contra pressão."
+    ? g.crew
+      ? "Derrube o chefe e os ajudantes caem juntos. Sozinhos, voltam após 2 rodadas."
+      : "Apare os arremessos. Use Guarda contra pressão."
     : g.en.some((e) => e.id === 3)
       ? "Acerte o pato duas vezes para aliviar a pressão."
       : g.meals.length
@@ -2295,7 +2333,8 @@ function receipt() {
   const won = mode === "won";
   return panel(
     won ? "Primeiro a gente come." : "O jantar continua…",
-    journey("receipt") + pic(won ? "nica5" : "nica1", "", "height:23cqh") +
+    journey("receipt") +
+      pic(won ? "nica5" : "nica1", "", "height:23cqh") +
       "<h2>" +
       region().title +
       " · " +

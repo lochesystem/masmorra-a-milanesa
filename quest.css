@@ -1411,3 +1411,21 @@
 @keyframes sealIn{from{transform:translateY(-.48cqh) scale(.85)}to{transform:translateY(0) scale(1.14)}}
 @media(prefers-reduced-motion:reduce){.journey .present span{animation:none}}
 .journey.hud .present span{animation:none}
+.foes.brigade{
+ display:grid;grid-template-columns:22cqw 30cqw 22cqw;
+ justify-content:center;align-items:end;gap:1cqw;
+}
+.brigade>*{grid-row:1;justify-self:center}
+.brigade .wing0{grid-column:1}
+.brigade .leader{grid-column:2}
+.brigade .wing1{grid-column:3}
+.brigade .helper{height:44cqh;gap:.8cqh}
+.brigade .intent,.brigade .name{white-space:normal;line-height:1.1;max-width:29cqw}
+.brigade .helper :is(.intent,.name){max-width:21cqw;font-size:2.6cqh}
+.brigade .helper .intent{background:#183943;color:#fff6cc;border-color:#d39a4e}
+.brigade .leader .name{background:#661f38;color:#ffdf8c;border-color:#f1b655;text-shadow:0 .25cqh #290f21}
+.brigade .vacant{display:grid;justify-items:center;gap:1cqh;text-align:center;pointer-events:none}
+.brigade .vacant img{height:17cqh;max-width:17cqw;object-fit:contain;opacity:.45;filter:grayscale(1) drop-shadow(0 0 .5cqh #261326)}
+.brigade .vacant span,.roundBadge{color:#ffe5a0;background:#201128ee;border:.25cqh solid #d7a05f;border-radius:1.3cqh;font-size:2.6cqh;padding:.5cqh 1.35cqh;line-height:1.1}
+.roundBadge{position:absolute;top:2.5cqh;left:53%;transform:translateX(-50%);pointer-events:none}
+.crewSpell{position:absolute;translate:-50% -50%;font:bold 7cqh A;text-shadow:0 .6cqh #371932,0 0 2cqh currentColor;-webkit-text-stroke:.24cqh #32152b}

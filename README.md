@@ -1,5 +1,11 @@
 # Masmorra à Milanesa · A última mesa
-## Trilha da expedição 0.3.2
+## Ajudantes dos chefes · 0.3.3
+
+A Duquesa da Pressão recebe guarda de Gorgonzaldo e apoio de Malaguetão. Dom Cebolino reduz o próximo golpe da Nica enquanto Alcachop ataca ao lado do Doutor Carimbo. Coco César e Jerimuniz alternam defesa, ataque e enfraquecimento na luta contra o Chef Mil-Folhas.
+
+Os ajudantes podem ser alvos das cartas e seus ataques podem ser aparados. Se um cair na rodada 1, fica fora das rodadas 2 e 3 e volta na 4. Eles não dão ingredientes. Vencer o chefe encerra o combate e cancela os retornos.
+
+## Trilha da expedição
 
 Cada andar da campanha tem um tema instrumental em loop. O jogo carrega a faixa quando a visita começa e retoma a reprodução após os encontros. O mapa indica o nome do tema e a próxima fase com chefe. A coroa marca o duelo, Nica sinaliza a posição e o selo verde confirma a conclusão. As encomendas usam apenas as fases da própria rota.
 

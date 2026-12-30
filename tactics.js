@@ -55,6 +55,7 @@ function squad(c, key = pos()) {
   return team;
 }
 function defenseHint(e) {
+  if (e.job) return "";
   switch (e.id) {
     case 18:
       return e.shell ? "Escudo " + e.shell + " · Pancada quebra" : "Sem escudo";
@@ -104,7 +105,7 @@ function strikePlan(e, i) {
       loss = Math.max(0, loss - 2 * layers);
     }
     if (e.id === 20 && shell) loss = Math.max(0, loss - 3);
-    if (e.id === 23 && !e.hits) loss -= Math.ceil(loss / count);
+    if (!e.job && e.id === 23 && !e.hits) loss -= Math.ceil(loss / count);
   }
   const blocked = Math.min(shield, loss);
   return { shell, shield: shield - blocked, loss: loss - blocked, raw };
