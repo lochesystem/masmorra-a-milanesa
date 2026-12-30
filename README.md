@@ -1,5 +1,9 @@
 # Masmorra à Milanesa · A última mesa
-## Iluminação 0.3.1
+## Trilha da expedição 0.3.2
+
+Cada andar da campanha tem um tema instrumental em loop. O jogo carrega a faixa quando a visita começa e retoma a reprodução após os encontros. O mapa indica o nome do tema e a próxima fase com chefe. A coroa marca o duelo, Nica sinaliza a posição e o selo verde confirma a conclusão. As encomendas usam apenas as fases da própria rota.
+
+## Iluminação
 
 Em Opções, o botão Luz alterna entre Auto, Leve, Média, Alta e Clássica. A mudança afeta as nove fases, o combate e as estações de preparo e compra. Clássica recupera a iluminação de 0.2.9. O módulo lights.js define a paleta de cada ambiente, os pontos luminosos, o brilho dos golpes, o aparo e as partículas. Auto começa em Média e reduz para Leve se detectar lentidão persistente em movimento, até reconstruir a fase. Leve limita a largura interna a 768 pixels, desliga o relevo e as partículas e usa duas luzes de parede. Média usa três luzes e Alta usa quatro. O controle de movimento reduzido do sistema desativa as partículas e a oscilação do shader.
 

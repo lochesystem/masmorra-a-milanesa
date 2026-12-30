@@ -71,6 +71,7 @@ function enterRegion(r) {
     guard: 0,
     crust: 0,
     cleared: false,
+    bossBeaten: false,
     hint: "",
     last: false,
   });
@@ -143,6 +144,7 @@ function campUI() {
   );
 }
 function afterFight() {
+  if (g.encounter === "boss") g.bossBeaten = true;
   let r = region();
   if (g.order && g.encounter === "boss") return onward();
   if (g.encounter === "elite") {
@@ -163,7 +165,7 @@ function afterFight() {
 function exitUI() {
   return panel(
     "Passagem aberta",
-    pic("nica5", "", "height:26cqh") +
+    journey("exit") + pic("nica5", "", "height:23cqh") +
       "<h2>" +
       region().title +
       "</h2><p>" +
@@ -276,7 +278,7 @@ function atlas() {
   pop(
     panel(
       region().title,
-      row(
+      journey("map") + row(
         mapUI(true) +
           '<div class="col"><p>◆ ' +
           region().goal +
@@ -287,7 +289,7 @@ function atlas() {
           "</p><p>♜ Portão · ♨ Fogão</p><p>▲ Perigo · ! Luta</p><p>+ Suprimentos · $ Feira</p><p>★ Máquina de sobras</p><small>Semente " +
           g.worldSeed +
           "</small>" +
-          btn("Voltar", "closePop()") +
+          (lesson?"":"<small class=songName>♫ "+floorSongs[region().chapter-1]+"</small>") + btn("Voltar", "closePop()") +
           "</div>",
       ),
     ),
@@ -334,7 +336,7 @@ function walk() {
     r.chapter +
     " · " +
     r.title +
-    '</div></div><div class="corner col" style="width:100%"><div class=tag>' +
+    '</div>' + journey('hud') + '</div><div class="corner col" style="width:100%"><div class=tag>' +
     (trap
       ? 'Espere para alternar o perigo<span class="padHint"> · Y</span>'
       : taskHint()) +

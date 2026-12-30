@@ -69,14 +69,18 @@ let g,
   lamp,
   mode = "home",
   last = 0;
-const tracks = Array.from({ length: 6 }, (_, i) => {
-  let a = new Audio(asset(i + ".mp3"));
+const tracks = Array.from({ length: 6 + floorSongs.length }, (_, i) => {
+  const a = new Audio();
+  a.preload = i >= 6 ? "none" : "auto";
+  a.src = asset((i>=6 ? "floor"+(i-6) : i) + ".mp3");
+  if(i>=6) a.onerror=()=>{ if(cur===i) music(1); };
   a.loop = i != 5;
   a.volume = 0;
   return a;
 });
 function music(i) {
   if ($("#studio")) return;
+  if(i<0 || !tracks[i] || tracks[i].error) i=1;
   if (cur == 5 && i == 5 && tracks[5].ended) return;
   if (cur != i) {
     cur = i;
@@ -335,7 +339,7 @@ function settings() {
             ) +
             (mode != "home" ? btn("Menu", "closePop();home()", "red") : ""),
         ) +
-        "<small>v0.3.1 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
+        "<small>v0.3.2 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
     ),
   );
 }
@@ -450,7 +454,7 @@ function render() {
           ? 0
           : mode == "won"
             ? 5
-            : 1,
+            : g.region && !lesson && floorSongs[region().chapter-1] ? 5+region().chapter : 1,
   );
   ui.innerHTML = {
     arrange: arrangeUI,
@@ -2291,7 +2295,7 @@ function receipt() {
   const won = mode === "won";
   return panel(
     won ? "Primeiro a gente come." : "O jantar continua…",
-    pic(won ? "nica5" : "nica1", "", "height:28cqh") +
+    journey("receipt") + pic(won ? "nica5" : "nica1", "", "height:23cqh") +
       "<h2>" +
       region().title +
       " · " +

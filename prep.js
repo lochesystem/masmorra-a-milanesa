@@ -87,7 +87,7 @@ function arrangeUI() {
   return (
     "<section class=binder><small>PRÓXIMA PARADA　·　" +
     next.title +
-    "</small><h1>Baralho da Nica</h1><div class=spread>" +
+    "</small>" + journey("deck") + "<h1>Baralho da Nica</h1><div class=spread>" +
     column(g.deck, 0) +
     column(g.reserve, 1) +
     "</div><p>Selecione para mover uma cópia. Leve pelo menos 8 cartas e um ataque.</p>" +

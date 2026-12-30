@@ -1362,3 +1362,52 @@
 @keyframes foil{to{background-position:0 0}}
 .sparkFan i{width:3.6cqh;height:.46cqh;background:currentColor;box-shadow:0 0 .6cqh currentColor;position:absolute;clip-path:polygon(0 50%,75% 0,100% 50%,75% 100%)}
 @media(prefers-reduced-motion:reduce){#stage[data-ink] .face::after{display:none}}
+
+/* Trilha de sinetes. O mostrador não interfere no foco do controle. */
+.journey{
+ --seal:5.5cqh;--step:9.2cqh;
+ display:grid;justify-items:center;pointer-events:none;flex:none;
+ font-size:2.7cqh;color:#ffe7ae;text-shadow:none;
+}
+.journey ol{
+ margin:0;padding:calc(var(--seal)*.57) .8em .36em;
+ display:flex;list-style:none;align-items:center;justify-content:center;
+ background:linear-gradient(#3c1e32,#221526);border:.22cqh solid #eab975;
+ border-radius:1.5cqh;box-shadow:0 .45cqh 0 #1d1023,0 .6cqh .9cqh #1d10236e;
+}
+.journey li{width:var(--step);height:var(--seal);display:grid;place-items:center;position:relative}
+.journey li:not(:last-child):before{
+ content:"";position:absolute;left:50%;top:47%;width:100%;height:8%;
+ background:#917062;
+}
+.journey .passed:not(:last-child):before{background:#78d3b1}
+.journey li span{
+ position:relative;display:grid;place-items:center;
+ border-radius:50%;width:var(--seal);height:var(--seal);
+ background:#4d3546;box-shadow:inset 0 0 0 .26cqh #ae8164,0 0 0 .21cqh #1d0e22;
+}
+.journey .royal span{background:#933238;box-shadow:inset 0 0 0 .29cqh #f3a551}
+.journey .passed span{background:#12675c;box-shadow:inset 0 0 0 .24cqh #85c6a2}
+.journey .present span{background:#ffe38e;box-shadow:0 0 0 .32cqh #ffce5e,0 0 1.2cqh #ffad41;transform:scale(1.14)}
+.journey li img,.journey span svg{width:100%;height:100%;border-radius:50%;object-fit:contain}
+.journey li>svg{width:calc(var(--seal)*.86);position:absolute;bottom:83%;left:50%;transform:translateX(-50%);z-index:1}
+.journey small{color:#742a34;font-size:2.8cqh;margin-top:1cqh}
+.journey.hud{--seal:2.94cqh;--step:3.88cqh;font-size:1.97cqh}
+.journey.hud ol{padding-left:.35em;padding-right:.35em}
+.journey.deck,.journey.exit,.journey.receipt{--seal:4.1cqh;--step:7cqh;font-size:2.35cqh}
+.binder:has(.journey) {gap:1cqh}
+.binder:has(.journey) .folio{height:42cqh}
+.paper:has(.journey.map){gap:1cqh;padding:2cqh}
+.paper:has(.journey.map) .chart.atlas{width:54cqh;height:54cqh;font-size:calc(51cqh / var(--w))}
+.songName{color:#803433}
+.navigator:has(.journey){z-index:2;gap:.55cqh}
+.navigator:has(.journey) .chart{width:30cqh;height:30cqh;font-size:calc(29cqh / var(--w))}
+.journey .royal>svg{bottom:90%}
+.journey .royal.present>svg{bottom:95%}
+.journey ol{padding-top:calc(var(--seal)*.66)}
+.journey.hud{pointer-events:none}
+.journey.deck{--seal:4.9cqh;--step:8.1cqh}
+.journey .present span{animation:sealIn .32s ease-out}
+@keyframes sealIn{from{transform:translateY(-.48cqh) scale(.85)}to{transform:translateY(0) scale(1.14)}}
+@media(prefers-reduced-motion:reduce){.journey .present span{animation:none}}
+.journey.hud .present span{animation:none}
