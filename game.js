@@ -189,6 +189,7 @@ function home() {
   focusAt(0);
 }
 function pop(s) {
+  if (!modal) returnFocus = controls()[idx];
   modal = s;
   pause.hidden = false;
   pause.innerHTML = s;
@@ -198,7 +199,8 @@ function closePop() {
   modal = "";
   pause.hidden = true;
   pause.innerHTML = "";
-  focusAt(0);
+  focusAt(controls().indexOf(returnFocus));
+  returnFocus = null;
 }
 function help() {
   pop(
@@ -319,6 +321,8 @@ function go(m) {
   render();
 }
 function render() {
+  const previous =
+    mode === g.mode ? controls()[idx]?.getAttribute("onclick") : null;
   mode = g.mode;
   if (renderer) {
     renderer.domElement.hidden = mode != "walk";
@@ -359,16 +363,7 @@ function render() {
     won: receipt,
     lost: receipt,
   }[mode]();
-  focusAt(
-    mode == "battle"
-      ? Math.max(
-          0,
-          controls().findIndex((el) =>
-            el.matches(sel >= 0 ? ".foe" : ".hand button"),
-          ),
-        )
-      : 0,
-  );
+  restoreFocus(previous);
 }
 const names = [
     "Alhozé",
@@ -463,6 +458,7 @@ function draw(n) {
   }
 }
 function turn(n = 0) {
+  handSlot = aimSlot = 0;
   g.energy = 3 + (g.extra > 0 ? 1 : 0);
   if (g.extra > 0) g.extra--;
   draw(5 + n);
@@ -610,6 +606,7 @@ function eLabel(e) {
 }
 function pick(j) {
   if (locked) return;
+  handSlot = j;
   let i = g.hand[j];
   if (g.discard) {
     g.bin.push(...g.hand.splice(j, 1));
@@ -621,7 +618,6 @@ function pick(j) {
   sel = sel == j ? -1 : j;
   if (sel >= 0 && !cards[i][3]) return hit(-1);
   render();
-  if (sel >= 0) focusAt(controls().findIndex((b) => b.matches(".foe")));
 }
 function drop(e) {
   if (e.kid) return;
@@ -991,7 +987,10 @@ function view(t) {
   lamp.intensity = 18 + Math.sin(t / 181) * 1.5 + Math.sin(t / 61) * 0.45;
   if (!moving && t - (renderer.last || 0) < 110) return;
   renderer.last = t;
-  for (const o of scene.children) if (o.isSprite) o.visible=!g.done[o.userData.key] && o.position.distanceTo(cam.position)>2.1;
+  for (const o of scene.children)
+    if (o.isSprite)
+      o.visible =
+        !g.done[o.userData.key] && o.position.distanceTo(cam.position) > 2.1;
   renderer.render(scene, cam);
 }
 function mapUI() {
@@ -1562,44 +1561,134 @@ function receipt() {
       row(btn("Outra partida", "begin()") + btn("Menu", "home()")),
   );
 }
+let returnFocus = null,
+  handSlot = 0,
+  aimSlot = 0;
 function controls() {
-  return [...(modal ? pause : ui).querySelectorAll("button:enabled,input")];
+  let items = [
+    ...(modal ? pause : ui).querySelectorAll("button:enabled,input"),
+  ];
+  if (modal) return items;
+  if (mode === "battle") {
+    if (sel >= 0)
+      return items.filter((b) => b.matches(".foe,.corner.left button"));
+    return items.filter((b) => b.matches(".hand button,.corner.right button"));
+  }
+  if (mode === "walk")
+    return items.filter(
+      (b) =>
+        b.matches(".corner button") && b.getAttribute("onclick") === "step(0)",
+    );
+  if (mode === "cooking") return items.slice(0, 1);
+  return items;
 }
 function focusAt(i) {
-  let a = controls();
+  const a = controls();
   document
     .querySelectorAll(".focus")
     .forEach((b) => b.classList.remove("focus"));
-  idx = (i + a.length) % (a.length || 1);
-  if (padMode && a[idx]) {
-    a[idx].classList.add("focus");
-    a[idx].scrollIntoView({ block: "nearest" });
+  stage.classList.toggle("pad", padMode);
+  idx = Math.max(0, Math.min(i, a.length - 1));
+  const el = a[idx];
+  if (!el) return;
+  if (el.matches(".foe")) aimSlot = idx;
+  if (el.matches(".hand button"))
+    handSlot = [...el.parentElement.children].indexOf(el);
+  if (!padMode) return;
+  el.classList.add("focus");
+  for (let p = el.parentElement; p && p !== stage; p = p.parentElement) {
+    if (
+      p.scrollHeight <= p.clientHeight ||
+      !["auto", "scroll"].includes(getComputedStyle(p).overflowY)
+    )
+      continue;
+    const box = p.getBoundingClientRect(),
+      r = el.getBoundingClientRect();
+    if (r.bottom > box.bottom - 6) p.scrollTop += r.bottom - box.bottom + 6;
+    else if (r.top < box.top + 6) p.scrollTop += r.top - box.top - 6;
   }
+}
+function restoreFocus(oldAction) {
+  const a = controls();
+  if (mode === "battle" && !modal) {
+    if (sel >= 0) return focusAt(Math.min(aimSlot, g.en.length - 1));
+    let cards = [...ui.querySelectorAll(".hand button")];
+    const available = cards.filter((b) => !b.disabled);
+    const nearest = available.sort(
+      (x, y) =>
+        Math.abs(cards.indexOf(x) - handSlot) -
+        Math.abs(cards.indexOf(y) - handSlot),
+    )[0];
+    return focusAt(nearest ? a.indexOf(nearest) : 0);
+  }
+  focusAt(
+    oldAction ? a.findIndex((b) => b.getAttribute("onclick") === oldAction) : 0,
+  );
 }
 function nav(n) {
   let a = controls(),
-    b = a[idx];
-  if (b?.type == "range" && Math.abs(n) == 1) {
+    b = a[idx],
+    horizontal = Math.abs(n) == 1;
+  if (!modal && mode === "walk")
+    return step(n === -2 ? 0 : n === 2 ? 2 : Math.sign(n));
+  if (!b) return;
+  if (b.type === "range" && horizontal) {
     b.value = +b.value + n * 5;
     b.dispatchEvent(new Event("input"));
     return;
   }
-  if (!modal && mode == "walk")
-    return step(n == -2 ? 0 : n == 2 ? 2 : Math.sign(n));
-  if (
-    modal &&
-    $(".scroll") &&
-    Math.abs(n) == 2 &&
-    !pause.querySelector(".scroll button")
-  ) {
-    $(".scroll").scrollTop += n * 65;
+  let scroll = pause.querySelector(".scroll");
+  if (modal && scroll && !horizontal && !scroll.querySelector("button")) {
+    scroll.scrollTop += n * scroll.clientHeight * 0.35;
     return;
   }
-  if (!modal && mode == "battle" && Math.abs(n) == 2) {
-    let el = ui.querySelector(n < 0 ? ".foe" : ".hand button:enabled");
-    if (el) return focusAt(a.indexOf(el));
+  if (!modal && mode === "battle") {
+    if (sel >= 0) {
+      if (!horizontal) return n > 0 ? cancel() : focusAt(aimSlot);
+      if (g.hand[sel] === 5 && b.matches(".corner.left button"))
+        return focusAt(aimSlot);
+      if (g.hand[sel] === 5 && idx === 0 && n < 0) return focusAt(a.length - 1);
+      return focusAt((idx + n + g.en.length) % g.en.length);
+    }
+    if (horizontal) return focusAt((idx + n + a.length) % a.length);
+    return b.matches(".hand button") ? focusAt(a.length - 1) : restoreFocus();
   }
-  focusAt(idx + Math.sign(n));
+  // Group controls by their visible row, including wrapped ingredients.
+  let rows = [];
+  for (let el of a) {
+    let r = el.getBoundingClientRect(),
+      x = r.left + r.width / 2,
+      y = r.top + r.height / 2;
+    let line = rows.find(
+      (l) => Math.abs(l.y - y) < Math.min(l.h, r.height) * 0.44,
+    );
+    if (!line) {
+      line = { y, h: r.height, items: [] };
+      rows.push(line);
+    }
+    line.items.push({ el, x });
+  }
+  rows.sort((u, v) => u.y - v.y);
+  let ri = rows.findIndex((l) => l.items.some((t) => t.el === b)),
+    line = rows[ri].items.sort((u, v) => u.x - v.x),
+    col = line.findIndex((t) => t.el === b);
+  if (horizontal && line.length > 1)
+    return focusAt(a.indexOf(line[(col + n + line.length) % line.length].el));
+  if (
+    !modal &&
+    mode === "stove" &&
+    n === 2 &&
+    ri === rows.length - 2 &&
+    b.closest(".scroll")
+  ) {
+    const prepare = a.find((el) => el.getAttribute("onclick") === "prepare()");
+    if (prepare) return focusAt(a.indexOf(prepare));
+  }
+  let next = rows[(ri + Math.sign(n) + rows.length) % rows.length].items,
+    x = line[col].x;
+  focusAt(
+    a.indexOf(next.sort((u, v) => Math.abs(u.x - x) - Math.abs(v.x - x))[0].el),
+  );
 }
 function cancel() {
   if (modal) return closePop();
@@ -1611,7 +1700,10 @@ function cancel() {
 }
 function command(k) {
   if (locked || moving) return;
-  padMode = true;
+  if (!padMode) {
+    padMode = true;
+    focusAt(idx);
+  }
   unlock();
   if (k == "f") return full();
   if (k == "esc") return cancel();
@@ -1625,9 +1717,9 @@ function command(k) {
     return;
   }
   if (modal) return;
-  if (k == "t") endTurn();
+  if (k == "t" && sel < 0) endTurn();
   if (k == "book" && mode != "home" && !mini) book();
-  if ((k == "lt" || k == "rt") && mode == "battle") {
+  if ((k == "lt" || k == "rt") && mode == "battle" && sel >= 0) {
     let a = [...ui.querySelectorAll(".foe")],
       j = a.indexOf(controls()[idx]);
     focusAt(
@@ -1638,6 +1730,7 @@ function command(k) {
 document.addEventListener("pointerdown", () => {
   unlock();
   padMode = false;
+  stage.classList.remove("pad");
   document
     .querySelectorAll(".focus")
     .forEach((b) => b.classList.remove("focus"));
@@ -1670,48 +1763,107 @@ document.addEventListener("keydown", (e) => {
     if (!e.repeat) command(k);
   }
 });
-let prev = [],
+let activePad = -1,
+  prev = [],
   stick = 0,
-  scrollT = 0;
+  nextRepeat = 0,
+  repeatScope = "",
+  lastPoll = 0;
+const padKeys = [
+  "ok",
+  "esc",
+  "f",
+  "t",
+  "lt",
+  "rt",
+  "lt",
+  "rt",
+  "book",
+  "start",
+  null,
+  null,
+  -2,
+  2,
+  -1,
+  1,
+];
 function poll(t) {
-  let p = Array.from(navigator.getGamepads?.() || []).find(Boolean);
-  if (!p) return;
-  if ($("#pad"))
-    $("#pad").textContent = "GameSir · A confirmar · B voltar · X tela cheia";
-  let a = p.axes,
-    x = a[0],
-    y = a[1],
-    dir =
-      Math.abs(x) > 0.62
-        ? Math.sign(x)
-        : Math.abs(y) > 0.62
-          ? Math.sign(y) * 2
+  if (document.hidden) return;
+  const pads = Array.from(navigator.getGamepads?.() || []).filter(
+    (p) => p && p.connected !== false,
+  );
+  const down = (b) => b?.pressed || b?.value > 0.55;
+  let p =
+    pads.find(
+      (p) =>
+        p.buttons.some(down) ||
+        Math.abs(p.axes[0]) > 0.56 ||
+        Math.abs(p.axes[1]) > 0.56,
+    ) ||
+    pads.find((p) => p.index === activePad) ||
+    pads[0];
+  if (!p) {
+    activePad = -1;
+    prev = [];
+    stick = 0;
+    return;
+  }
+  if (activePad !== p.index) {
+    activePad = p.index;
+    prev = [];
+    stick = 0;
+    padMode = true;
+    focusAt(idx);
+  }
+  const label = $("#pad"),
+    msg = "GameSir · A confirmar · B voltar · X tela cheia";
+  if (label && label.textContent !== msg) label.textContent = msg;
+  let buttons = p.buttons.map(down),
+    [x = 0, y = 0] = p.axes;
+  let dir = buttons[12]
+    ? -2
+    : buttons[13]
+      ? 2
+      : buttons[14]
+        ? -1
+        : buttons[15]
+          ? 1
           : 0;
-  if (dir && dir != stick) command(dir);
+  if (!dir && Math.max(Math.abs(x), Math.abs(y)) > (stick ? 0.34 : 0.56)) {
+    let axis = Math.abs(x) > Math.abs(y) ? 1 : 2;
+    if (stick && Math.abs(Math.abs(x) - Math.abs(y)) < 0.18)
+      axis = Math.abs(stick);
+    dir = axis * Math.sign(axis === 1 ? x : y);
+  }
+  const pressed = buttons.findIndex(
+    (v, i) => i < 12 && v && !prev[i] && padKeys[i],
+  );
+  prev = buttons;
+  const scope = mode + ":" + !!modal + ":" + (sel >= 0);
+  let first = dir !== stick;
   stick = dir;
-  if (Math.abs(a[3]) > 0.3 && $(".scroll")) $(".scroll").scrollTop += a[3] * 10;
-  let keys = [
-    "ok",
-    "esc",
-    "f",
-    "t",
-    "lt",
-    "rt",
-    "lt",
-    "rt",
-    "book",
-    "start",
-    null,
-    null,
-    -2,
-    2,
-    -1,
-    1,
-  ];
-  p.buttons.forEach((b, i) => {
-    if (b.pressed && !prev[i] && keys[i]) command(keys[i]);
-    prev[i] = b.pressed;
-  });
+  if (pressed >= 0) {
+    repeatScope = "";
+    command(padKeys[pressed]);
+  } else if (dir && first) {
+    repeatScope = scope;
+    nextRepeat = t + 410;
+    command(dir);
+  } else if (
+    dir &&
+    scope === repeatScope &&
+    t >= nextRepeat &&
+    (modal || mode !== "walk" || dir === -2) &&
+    !moving &&
+    !locked
+  ) {
+    nextRepeat = t + (mode === "walk" && !modal ? 355 : 155);
+    command(dir);
+  }
+  const list = (modal ? pause : ui).querySelector(".scroll");
+  if (list && Math.abs(p.axes[3]) > 0.28)
+    list.scrollTop += p.axes[3] * Math.min(50, t - lastPoll) * 0.55;
+  lastPoll = t;
 }
 let then = 0,
   fps = 0,

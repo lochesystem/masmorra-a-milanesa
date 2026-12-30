@@ -1,4 +1,4 @@
-# Masmorra à Milanesa · 0.1.1
+# Masmorra à Milanesa · 0.1.2
 
 **O cardápio revida.** Explore a Despensa Municipal, enfrente monstros com cartas e prepare uma refeição antes de encarar o Chef Mil-Folhas.
 
@@ -11,6 +11,10 @@ Escolha uma carta e depois o alvo. Um corte com dano exato rende uma parte espec
 - Toque ou mouse para selecionar. No celular, jogue em paisagem.
 - GameSir em modo padrão. Direcional ou analógico esquerdo para navegar, A confirma, B volta, Y encerra o turno, X alterna tela cheia e Start abre os ajustes.
 - Teclado com setas, Enter, Esc, T e F. Use Espaço na cozinha.
+
+Na luta, use esquerda e direita para trocar de carta. Aperte A para mirar, escolha o inimigo com o direcional ou os gatilhos e confirme com A. B cancela a mira. Y encerra o turno. Select abre o caderno e o analógico direito rola a lista.
+
+Na exploração, A ou cima avança, os lados giram e baixo dá meia-volta. No fogão, escolha os ingredientes com A e aperte para baixo para chegar a Cozinhar na última linha.
 
 ## Desenvolvimento
 

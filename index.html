@@ -5,7 +5,9 @@
     content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
   /><title>Masmorra à Milanesa • O cardápio revida</title>
   <style>
-    #stage > canvas[hidden] {display:none!important}
+    #stage > canvas[hidden] {
+      display: none !important;
+    }
     @font-face {
       font-family: A;
       src: url(font.ttf);
@@ -119,8 +121,8 @@
       filter: grayscale(0.6) brightness(0.72);
       cursor: default;
     }
-    button:hover:enabled,
-    button:focus-visible,
+    #stage:not(.pad) button:hover:enabled,
+    #stage:not(.pad) button:focus-visible,
     .focus,
     .sel {
       outline: 0.45cqh solid #ffe677;
@@ -266,7 +268,7 @@
     .foe:nth-child(even) img {
       animation-delay: -1s;
     }
-    .foe:hover img,
+    #stage:not(.pad) .foe:hover img,
     .foe.focus img {
       filter: drop-shadow(0 0 0.8cqh gold);
     }
@@ -354,7 +356,7 @@
       font-size: 2.15cqh;
       height: 6.6cqh;
     }
-    .hand button:is(:hover, .focus, .sel):enabled {
+    .hand button:is(#stage:not(.pad) button:hover, .focus, .sel):enabled {
       translate: 0 -4cqh;
       rotate: 0deg;
       z-index: 8;
@@ -474,7 +476,7 @@
       height: 6cqh;
       font-size: 2cqh;
     }
-    .hand button:is(:hover, .focus, .sel):enabled {
+    .hand button:is(#stage:not(.pad) button:hover, .focus, .sel):enabled {
       translate: 0 -1cqh;
       z-index: 10;
     }
@@ -512,6 +514,24 @@
         padding: 1cqh 2cqh;
       }
     }
+    #stage.pad .focus {
+      outline: 0.55cqh solid #fff17c;
+      outline-offset: 0.25cqh;
+      box-shadow:
+        0 0 0 0.95cqh #32182d,
+        0 0 2.2cqh #ffcc44;
+    }
+    #stage.pad .foe.focus {
+      outline: none;
+      box-shadow: none;
+    }
+    #stage.pad .foe.focus .name {
+      background: #fff579;
+      box-shadow: 0 0 0 0.45cqh #ffb828;
+    }
+    #stage.pad .foe.focus img {
+      filter: drop-shadow(0 0 0.65cqh #fff493) drop-shadow(0 0 0.4cqh #ffad33);
+    }
   </style>
   <div id="stage">
     <div id="ui"></div>
@@ -519,5 +539,5 @@
     <div id="pause" hidden></div>
   </div>
   <script src="three.min.js"></script>
-  <script src="game.js"></script>
+  <script src="game.js?v=0.1.2"></script>
 </html>
