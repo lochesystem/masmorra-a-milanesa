@@ -38,7 +38,7 @@ function poseTo(body, src, ms = 130) {
   });
 }
 function prepareStrike(body, e, def) {
-  if (e.id >= 6) return;
+  if (e.id >= 6) return poseTo(body, asset("strike" + e.id + ".webp"), 145);
   const release = asset("b" + (def && e.id === 1 ? 7 : e.id) + ".webp");
   if (!quiet.matches && e.id < 2 && !def) {
     poseTo(body, asset("b" + (6 + e.id) + ".webp"), 95);
@@ -100,6 +100,14 @@ function stageFight(from) {
       body = saved;
       if (!locked) poseTo(body, asset(sprite(e.id) + ".webp"), 155);
     } else bodies.set(e, body);
+    body.dataset.style = [
+      "strut",
+      "hovering",
+      "tremble",
+      "strut",
+      "hovering",
+      "prowl",
+    ][e.id % 6];
     body.style.animationDelay = (-(performance.now() + j * 830) % 2200) + "ms";
     if (!intro) return;
     const foe = body.closest(".foe");

@@ -1,5 +1,11 @@
 # Masmorra à Milanesa · A última mesa
-## Campanha 0.2.7
+## Campanha 0.2.8
+
+A abertura da Twin Tails pode ser pulada. Na masmorra, Nica leva uma lamparina e uma frigideira. Na arena, uma panela protege a mão esquerda. O botão de aparo mantém a janela de tempo anterior.
+
+Entre os andares, alterne cartas entre o baralho e a reserva. O limite mínimo é de oito cartas com pelo menos um ataque. Frigideira e Avental começam na reserva. A expedição salva a seleção e permite desfazer as alterações até a entrada no próximo andar.
+
+As seis famílias de ingredientes formam 21 duplas, contando repetições. As receitas indicam se é preciso mexer três vezes ou tirar do fogo. A marmita e o caderno guardam a arte do prato. Os caldos de partidas antigas mantêm o efeito original.
 
 Na abertura, um tomate invade o corredor e esbarra na placa. As animações respeitam a preferência de movimento reduzido.
 

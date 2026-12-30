@@ -93,7 +93,7 @@ function onward() {
   const next = regionById(g.route[g.route.indexOf(r.id) + 1]);
   if (next) {
     g.hp = r.boss != null ? 48 : Math.min(48, g.hp + 8);
-    enterRegion(next);
+    arrange(next);
   } else if (g.order) go("orderEnd");
   else finish(true);
 }
@@ -142,7 +142,7 @@ function afterFight() {
   if (g.encounter === "elite") {
     g.cleared = true;
     if (g.order) return r.boss != null ? camp() : onward();
-    if (r.id === "gelo") g.trim = true;
+
     g.guardBonus = (g.guardBonus || 0) + (r.id === "forno" ? 2 : 0);
     if (r.id === "sal")
       g.meals.length < 3 ? g.meals.push([3, 1]) : g.bag.push(6);
@@ -168,30 +168,9 @@ function exitUI() {
       g.parries +
       " aparos</p>" +
       row(
-        (g.trim ? btn("Remover carta", "trimDeck()") : "") +
-          btn("Próximo andar", "onward()", "gold") +
+        btn("Preparar baralho", "onward()", "gold") +
           btn("Voltar ao mapa", "backMap()"),
       ),
-  );
-}
-function trimDeck() {
-  pop(
-    panel(
-      "Remover uma carta",
-      row(
-        [...new Set(g.deck)]
-          .map((i) =>
-            btn(
-              cards[i][0],
-              "g.deck.splice(g.deck.indexOf(" +
-                i +
-                "),1);g.trim=false;closePop();go('exit')",
-            ),
-          )
-          .join(""),
-        "wrap",
-      ) + btn("Voltar", "closePop()"),
-    ),
   );
 }
 function backMap() {
@@ -350,7 +329,9 @@ function walk() {
     " · " +
     r.title +
     '</div></div><div class="corner col" style="width:100%"><div class=tag>' +
-    (trap ? 'Espere para alternar o perigo<span class="padHint"> · Y</span>' : taskHint()) +
+    (trap
+      ? 'Espere para alternar o perigo<span class="padHint"> · Y</span>'
+      : taskHint()) +
     "</div>" +
     row(
       btn("↶", "step(-1)", "big") +
@@ -443,7 +424,7 @@ function prop(c) {
     "+": "object10",
     G: g.keys >= region().need ? "rival" + region().elite : "object11",
     A: sprite(squad("A")[0]),
-    F: "f12",
+    F: "f41",
     D: sprite(squad("D")[0]),
     C: sprite(squad("C")[0]),
     P: "f15",

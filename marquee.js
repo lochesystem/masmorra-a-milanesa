@@ -8,7 +8,7 @@ function menuStage() {
   return `<svg class="playhouse" viewBox="0 0 960 540" preserveAspectRatio="none" aria-hidden="true">
  <defs>
  <clipPath id="hanging"><path d="M288 40L317 40L317 48Q342 53 364 40Q381 24 419 32C450-5 507-5 537 32Q571 24 592 43Q610 52 633 48L633 40H661Q691 34 695 53Q698 68 730 66C762 65 774 98 758 108L760 118C798 99 811 189 776 172Q781 226 750 231Q745 242 733 237Q716 230 706 263Q696 288 663 282Q639 275 615 291C600 308 592 277 568 302Q545 321 505 315Q472 332 437 315Q386 322 372 299Q357 280 330 298Q315 310 288 287Q277 280 252 284Q213 277 226 245L212 237Q178 233 183 176C151 177 162 97 196 118L196 110C177 96 198 64 235 66Q257 66 260 51Q265 36 288 40Z"/></clipPath>
- <clipPath id="cleaver"><path d="M-15 310 L24 264 L100 359 L54 394 L-5 338Z"/></clipPath>
+ <clipPath id="skillet"><ellipse cx="49" cy="323" rx="42" ry="58" transform="rotate(-31 49 323)"/></clipPath>
  <linearGradient id="steel"><stop stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="#fffddd"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
  <radialGradient id="skin" cx="34%" cy="30%" r="69%"><stop stop-color="#ffb12c"/><stop offset=".5" stop-color="#ff5321"/><stop offset="1" stop-color="#99112a"/></radialGradient>
  </defs>
@@ -25,7 +25,7 @@ function menuStage() {
    .join("")}
  <g class="marquee"><g clip-path="url(#hanging)"><image href="${asset("title.webp")}" width="960" height="540" preserveAspectRatio="none"/></g>
  ${spark(290, 89, 0.65, -1.1)}${spark(511, 23, 1, -3.2)}${spark(678, 216, 0.65, -4.7)}${spark(393, 251, 0.55, -2.1)}</g>
- <g clip-path="url(#cleaver)"><path class="gleam" fill="url(#steel)" d="M-110 255L-74 255L-114 400L-150 400Z"/></g>
+ <g clip-path="url(#skillet)"><path class="gleam" fill="url(#steel)" d="M-110 255L-74 255L-114 400L-150 400Z"/></g>
  ${spark(91, 352, 0.7, -2.9)}${spark(909, 163, 1, -4.4)}${spark(947, 67, 0.92, -0.8)}${spark(690, 320, 0.53, -3.8)}
  <g class="runner">
  <ellipse class="tomatoShadow" cx="0" cy="0" rx="24" ry="3.4" fill="#250c2a" opacity=".75"/>

@@ -119,6 +119,10 @@ function defend(now = performance.now()) {
   if (delta >= -300 && delta <= 0) {
     s.attempt = delta;
     s.ok = judge(delta, opt.assist);
+    if (s.ok) {
+      s.contact = Math.min(1, Math.max(0, 1 + delta / Math.min(s.span, 690)));
+      liftPan();
+    }
   }
 }
 function freeze(v) {
@@ -142,7 +146,7 @@ function launch(im, id, span, n, total) {
     node.className = "flight";
     node.innerHTML =
       '<div class="missile">' +
-      pic("f" + lootType(id), "") +
+      pic(ingredientArt(lootType(id)), "") +
       '</div><button id="pan">Aparar</button>';
     stage.append(node);
     let b = node.children[1],
@@ -164,14 +168,19 @@ function launch(im, id, span, n, total) {
       const elapsed = (t - s.start) / s.speed,
         left = span - elapsed,
         f = Math.max(0, Math.min(1, 1 - left / Math.min(span, 690)));
+      const block = s.ok
+        ? Math.min(1, (f - s.contact) / Math.max(0.0001, 1 - s.contact))
+        : 0;
       obj.style.left =
         x +
-        (50 - x) * f +
+        (50 - x) * f -
+        16 * block +
         (id === 10 && n ? 19 : 0) * Math.sin(Math.PI * f) +
         "%";
       obj.style.top =
         y +
         (79 - y) * f -
+        23 * block -
         (quiet.matches ? 0 : 17) * Math.sin(Math.PI * f) +
         "%";
       obj.style.transform =
@@ -241,15 +250,6 @@ async function volley(e, j, d, foe, im, msg) {
         true,
         n + 1 < count ? 440 : 740,
       );
-      if (!quiet.matches)
-        ui.querySelector(".actor")?.animate(
-          [
-            { rotate: "0deg" },
-            { rotate: "32deg", translate: "14cqw -12cqh" },
-            { rotate: "0deg" },
-          ],
-          300,
-        );
     } else {
       chain = false;
       let before = e.hp,
@@ -267,11 +267,16 @@ async function volley(e, j, d, foe, im, msg) {
     g.returns++;
     if (e.id === 9) e.vent = true;
     let [x, y] = point(im),
-      token = transient("missile", pic("f" + lootType(e.id), ""), 370);
+      token = transient("missile", pic(ingredientArt(lootType(e.id)), ""), 370);
     token.animate(
       [
-        { left: "50%", top: "75%" },
-        { left: x + "%", top: y + "%" },
+        { left: "34%", top: "56%", rotate: "0deg" },
+        {
+          left: (34 + x) / 2 + "%",
+          top: Math.min(56, y) - 9 + "%",
+          rotate: "160deg",
+        },
+        { left: x + "%", top: y + "%", rotate: "330deg" },
       ],
       { duration: 370, fill: "both" },
     );
@@ -289,7 +294,11 @@ async function volley(e, j, d, foe, im, msg) {
       false,
     );
     cue(1, 0.84);
-    if (e.id < 6) poseTo(im, hurtSprites[e.id].src, 80);
+    poseTo(
+      im,
+      e.id < 6 ? hurtSprites[e.id].src : asset("hurt" + e.id + ".webp"),
+      80,
+    );
     if (!quiet.matches)
       im.animate(
         [{ scale: 1 }, { scale: 0.78, rotate: "-10deg" }, { scale: 1 }],

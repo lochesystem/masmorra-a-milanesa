@@ -12,7 +12,12 @@ const $ = (s) => document.querySelector(s),
   stage = $("#stage"),
   fx = $("#fx"),
   asset = (x) =>
-    window.assets?.[x] || (/^c[0-9]+[.]webp$/.test(x) ? x + "?v=013" : x),
+    window.assets?.[x] ||
+    (/^c[0-9]+[.]webp$/.test(x)
+      ? x + "?v=013"
+      : x.endsWith(".webp")
+        ? x + "?v=028"
+        : x),
   pic = (x, c = "icon", s = "") =>
     '<img draggable=false class="' +
     c +
@@ -71,6 +76,7 @@ const tracks = Array.from({ length: 6 }, (_, i) => {
   return a;
 });
 function music(i) {
+  if ($("#studio")) return;
   if (cur == 5 && i == 5 && tracks[5].ended) return;
   if (cur != i) {
     cur = i;
@@ -435,6 +441,13 @@ function render() {
             : 1,
   );
   ui.innerHTML = {
+    arrange: arrangeUI,
+    bolinho: () =>
+      panel(
+        "Bolinho de arroz à milanesa",
+        pic("rice2", "served", "height:40cqh") +
+          row(btn("Servir ao Chef", "story('finale','end')", "gold")),
+      ),
     device: panelDevice,
     orderIntro: () => orderScene(false),
     orderEnd: () => orderScene(true),
@@ -476,14 +489,15 @@ const names = [
     "Pato",
     "Cogumelo",
     "Massa",
-    "Alho negro",
-    "Manteiga de casco",
-    "Cereja nervosa",
-    "Caldo concentrado",
-    "Esporos dourados",
-    "Crosta de ouro",
+    "Alho nobre",
+    "Pinça real",
+    "Gelatina real",
+    "Pato caipira",
+    "Funghi dourado",
+    "Massa fresca",
   ],
-  food = (i) => pic("f" + (i % 6)),
+  ingredientArt = (i) => (i % 6 === 5 ? "pasta" : "f" + (i % 6)),
+  food = (i) => pic(ingredientArt(i)),
   part = (i) => food(i) + (i > 5 ? "★ " : "") + parts[i];
 const cards = [
   ["Corte", 1, "6 de dano", 6],
@@ -618,7 +632,11 @@ function punchLine(i, e, d, j, im, x, y, block) {
       setTimeout(() => cut.remove(), 495);
     }
     if (n === 0) {
-      if (e.id < 6) poseTo(im, hurtSprites[e.id].src, 75);
+      poseTo(
+        im,
+        e.id < 6 ? hurtSprites[e.id].src : asset("hurt" + e.id + ".webp"),
+        70,
+      );
       cue(heavy ? 1 : 0, 1, i === 5 ? 1.2 : 1);
       if (block > 0 || e.id === 1 || e.id === 3)
         cue(3, 0.65, e.id === 1 ? 1.16 : 0.86);
@@ -664,7 +682,7 @@ function punchLine(i, e, d, j, im, x, y, block) {
       if (!e.kid)
         setTimeout(() => {
           let item = new Image();
-          item.src = asset("f" + lootType(e.id) + ".webp");
+          item.src = asset(ingredientArt(lootType(e.id)) + ".webp");
           item.style.cssText =
             "position:absolute;height:12cqh;left:" + x + "px;top:" + y + "px";
           fx.append(item);
@@ -686,6 +704,10 @@ function punchLine(i, e, d, j, im, x, y, block) {
 
 loadSounds();
 function meet(list, first = false) {
+  for (const id of list)
+    if (id >= 6)
+      for (const pose of ["hurt", "strike"])
+        new Image().src = asset(pose + id + ".webp");
   g.first = first;
   g.guard = 0;
   g.costs = [];
@@ -798,10 +820,15 @@ function tell(e) {
               : "⚔ " + d;
 }
 function hands() {
+  const walk = mode === "walk";
   return (
-    pic("a6", "actor", "left:-2%;bottom:-4%") +
-    pic("a7", "actor", "right:-3%;bottom:-6%;animation-delay:-1s") +
-    "<div class=glow></div>"
+    pic(
+      walk ? "a6" : "pan0",
+      "actor " + (walk ? "lantern" : "buckler"),
+      "left:-2%;bottom:-4%",
+    ) +
+    pic("pan1", "actor skillet", "right:-2%;bottom:-6%;animation-delay:-1s") +
+    (walk ? "<div class=glow></div>" : "")
   );
 }
 function damage(i) {
@@ -985,6 +1012,7 @@ function hit(j) {
       toast("Guarda +" + { 2: 5, 6: 6, 17: 8 }[i]);
     } else sound(380, 0.22, 760);
     go("battle");
+    if ([2, 6, 17].includes(i)) liftPan();
     return;
   }
   let plan = strikePlan(e, i),
@@ -1763,18 +1791,24 @@ function sell() {
 }
 
 const recipes = [
-  ["Casquinha ao bafo", "01", 6, [4, 6, 8], "de guarda por turno"],
-  ["Pato à paisana", "03", 7, [3, 5, 7], "de dano no 1º ataque de cada turno"],
-  ["Gelatina de respeito", "24", 8, [10, 16, 22], "PV de cura imediata"],
-  ["Espetinho suspeito", "14", 9, [4, 6, 9], "de dano por contra-ataque"],
+  ["Casquinha ao alho", "01", 20, [4, 6, 8], "de guarda por turno"],
+  ["Pato ao alho", "03", 21, [3, 5, 7], "de dano no 1º ataque de cada turno"],
+  ["Gelatina de cogumelo", "24", 22, [10, 16, 22], "PV de cura imediata"],
   [
-    "Terrine trêmula",
+    "Espeto de pinça e funghi",
+    "14",
+    23,
+    [4, 6, 9],
+    "de dano por contra-ataque",
+  ],
+  [
+    "Terrine de pato",
     "23",
-    10,
+    24,
     [3, 5, 7],
     "turnos com +1 carta e +1 energia inicial",
   ],
-  ["Risoto sem arroz", "04", 11, [3, 5, 7], "turnos com +1 energia"],
+  ["Risoto de alho e funghi", "04", 25, [3, 5, 7], "turnos com +1 energia"],
   ["Caldo improvisado", "", 14, [8, 12, 16], "de guarda inicial"],
   [
     "Masmorra à Milanesa",
@@ -1784,6 +1818,28 @@ const recipes = [
     "de crosta • causa 3 ao quebrar",
   ],
 ];
+// 6 remains readable for old saves. New combinations each keep their own art.
+const specials = [
+  ["00", "Creme de alho", 0],
+  ["02", "Alho em gelatina", 2],
+  ["05", "Ravióli ao alho", 1],
+  ["11", "Bisque de pinças", 0],
+  ["12", "Pinça em aspic", 3],
+  ["13", "Pato à beira-mar", 1],
+  ["15", "Talharim de pinça", 3],
+  ["22", "Gelatina em dobro", 2],
+  ["25", "Folhado de gelatina", 4],
+  ["33", "Pato em dobro", 1],
+  ["34", "Pato com funghi", 5],
+  ["35", "Talharim de pato", 4],
+  ["44", "Dueto de cogumelos", 5],
+  ["45", "Ravióli de funghi", 0],
+  ["55", "Ninhos de massa", 6],
+];
+specials.forEach(([key, name, kind], j) =>
+  recipes.push([name, key, 26 + j, recipes[kind][3], recipes[kind][4]]),
+);
+const mealKind = (id) => specials[id - 8]?.[2] ?? id;
 function desc([i, q]) {
   let [n, , f, a, d] = recipes[i];
   return (
@@ -1814,7 +1870,7 @@ function meal() {
       g.meals
         .map(([id, q], j) => {
           const [name, , f, values, effect] = recipes[id],
-            full = id === 2 && g.hp >= 48;
+            full = mealKind(id) === 2 && g.hp >= 48;
           return btn(
             pic("f" + f) +
               "<span>" +
@@ -1840,6 +1896,7 @@ function eat(j) {
       v = a[q];
     g.buff = n + " +" + v + " " + d;
     g.used.push(g.buff);
+    i = mealKind(i);
     g.dining = { i, v };
     if (i === 6) g.guard = v;
     if (i == 2) g.hp = Math.min(48, g.hp + v);
@@ -1887,7 +1944,7 @@ function stove() {
   else if (!g.bag.length) hint = "Sem ingredientes. Volte à despensa.";
   else if (p.length === 1)
     hint = pairNames.length
-      ? "Combina com " + pairNames.join(" ou ") + "."
+      ? "Escolha outra parte para combinar com " + parts[items[0]] + "."
       : g.last
         ? "Empane esta parte ou escolha outra."
         : "Escolha mais uma parte para o caldo.";
@@ -1907,11 +1964,11 @@ function stove() {
     }),
   );
   const [name, , f, values, effect] = recipes[i],
-    cut = [1, 3, 4].includes(i);
-  const dishes = suggested.length ? suggested.slice(0, 2) : [6];
+    cut = [1, 3, 4].includes(mealKind(i));
+  const dishes = suggested.slice(0, 2);
   let preview = ok
     ? "<div class=recipeArt>" +
-      pic("f" + f, "") +
+      items.map(food).join(" + ") +
       "</div><h2>" +
       name +
       "</h2><div class=benefit>" +
@@ -1931,7 +1988,7 @@ function stove() {
       (special
         ? "★ Bônus de qualidade já incluído."
         : cut
-          ? "Acerte três cortes na faixa dourada."
+          ? "Mexa três vezes na faixa dourada."
           : "Tire do fogo na faixa dourada.") +
       "</p>"
     : "<h2>" +
@@ -1944,7 +2001,7 @@ function stove() {
               const [n, key, f] = recipes[k];
               return (
                 "<div class=idea>" +
-                pic("f" + f) +
+                pic("f41") +
                 "<div><strong>" +
                 n +
                 "</strong><br>" +
@@ -1983,7 +2040,7 @@ function stove() {
       g.meals.length +
       "/3</div></header><main class=bench><article class=pantry><h2>" +
       hint +
-      '</h2><div class="tray scroll">' +
+      '</h2><div class="shelves scroll">' +
       tray +
       "</div><div class=slots>" +
       [0, 1]
@@ -2006,7 +2063,7 @@ function stove() {
           opt.auto
             ? "Preparo automático"
             : ok && cut
-              ? "Cozinhar • Tábua"
+              ? "Cozinhar • Mexer"
               : "Cozinhar",
           "prepare()",
           "gold",
@@ -2042,35 +2099,50 @@ function prepare() {
     );
   else cook(recipe());
 }
-function cook(i, practice = false, replace = -1) {
-  let cut = [1, 3, 4].includes(i);
+function cook(i, practice = false, replace = -1, automatic = false) {
+  const final = g.mode === "fry";
+  const items = final
+    ? ["rice3", "rice4", "rice5"]
+    : practice
+      ? [0, 1]
+      : g.picks.map((j) => g.bag[j]);
+  let cut = [1, 3, 4].includes(mealKind(i));
   mode = "cooking";
-  mini = { i, cut, practice, replace, t: 0, hits: 0, n: 0, x: 0, done: false };
+  mini = {
+    i,
+    cut,
+    practice,
+    replace,
+    lead: quiet.matches ? 0.06 : 1.15,
+    auto: automatic || (opt.auto && !practice),
+    t: 0,
+    hits: 0,
+    n: 0,
+    x: 0,
+    done: false,
+  };
   ui.innerHTML = station(
     "<h1>" +
-      recipes[i][0] +
+      (final ? "Bolinho de arroz à milanesa" : recipes[i][0]) +
       "</h1><h2>" +
-      (cut
-        ? "Acerte o centro nas três fatias."
-        : "Aperte na faixa dourada para o ponto perfeito!") +
+      (mini.auto
+        ? "Preparando…"
+        : cut
+          ? "Mexa na faixa dourada três vezes."
+          : "Tire do fogo na faixa dourada!") +
       "</h2>" +
-      '<div style="position:relative">' +
-      pic("f" + (cut ? 13 : 12), "", "height:36cqh") +
-      pic(
-        "f" + recipes[i][2],
-        "",
-        "position:absolute;left:25%;top:32%;width:45%;animation:breathe 1s infinite",
-      ) +
-      (cut ? "" : "<span class=steam></span>") +
-      "</div><h2 id=status>" +
-      (cut ? "Corte no centro · 0/3" : "Cru · Cozido · Perfeito · Queimado") +
+      pot(items, true) +
+      "<h2 id=status>" +
+      (final
+        ? "Arroz + farinha + molho"
+        : items.map((id) => parts[id]).join(" + ")) +
       "</h2><div class=bar " +
       (cut
         ? 'style="background:linear-gradient(90deg,#705040 38%,gold 38% 62%,#705040)"'
         : "") +
       "><i id=needle></i></div>" +
       row(
-        btn(cut ? "Cortar" : "Tirar do fogo", "tap()", "big gold") +
+        btn(cut ? "Mexer" : "Tirar do fogo", "kitchenStep()", "big gold") +
           btn(
             "Cancelar",
             g.mode === "fry" ? "go('fry')" : "go('stove')",
@@ -2079,12 +2151,11 @@ function cook(i, practice = false, replace = -1) {
       ),
   );
   focusAt(0);
-  if (opt.auto && !practice) ready(1);
-  else if (!cut) cue(4, 0.52, opt.slow ? 0.5 : 1);
+  if (!cut) cue(4, 0.52, opt.slow ? 0.5 : 1);
 }
 function tap() {
   let m = mini;
-  if (!m || modal) return;
+  if (!m || modal || m.lead > 0) return;
   if (m.cut) cue(0, 0.75, 1.3);
   else sound(560, 0.18, 110);
   if (!m.cut)
@@ -2095,7 +2166,7 @@ function tap() {
     m.hits++;
     sound(800, 0.2, 1300);
     toast("No ponto!");
-  } else toast("Torta!");
+  } else toast("Fora do ponto!");
   sliceEnd();
 }
 function sliceEnd() {
@@ -2104,7 +2175,7 @@ function sliceEnd() {
   m.x = 0;
   if (++m.n == 3) return ready(Math.max(0, m.hits - 1));
   $("#status").textContent =
-    "Fatia " + (m.n + 1) + "/3 · " + m.hits + " acertos";
+    "Mexida " + (m.n + 1) + "/3 · " + m.hits + " acertos";
 }
 function ready(q) {
   if (g.mode === "fry") {
@@ -2133,7 +2204,7 @@ function dish() {
   let [i, q, p] = g.result;
   return panel(
     (p ? "Treino · " : "") + ["Quebrou o galho", "No ponto", "Perfeito!"][q],
-    pic("f" + recipes[i][2], "", "height:34cqh") +
+    pic("f" + recipes[i][2], "served", "height:34cqh") +
       "<h2>" +
       recipes[i][0] +
       "</h2><p>+" +
@@ -2168,27 +2239,29 @@ function book() {
         " pratos</p><div class=scroll>" +
         recipes
           .map(([n, k, f, a, d], i) =>
-            row(
-              pic("f" + f) +
-                "<p>" +
-                n +
-                " · " +
-                (k
-                  ? k
-                      .split("")
-                      .map((j) => parts[j])
-                      .join(" + ")
-                  : i == 7
-                    ? "1 parte no último fogão"
-                    : "qualquer outra dupla") +
-                "<br><small>" +
-                a.join("/") +
-                " " +
-                d +
-                " " +
-                (["✓", "★", "★★"][g.best[i]] || "") +
-                "</small></p>",
-            ),
+            i === 6
+              ? ""
+              : row(
+                  pic("f" + f) +
+                    "<p>" +
+                    n +
+                    " · " +
+                    (k
+                      ? k
+                          .split("")
+                          .map((j) => parts[j])
+                          .join(" + ")
+                      : i == 7
+                        ? "1 parte no último fogão"
+                        : "qualquer outra dupla") +
+                    "<br><small>" +
+                    a.join("/") +
+                    " " +
+                    d +
+                    " " +
+                    (["✓", "★", "★★"][g.best[i]] || "") +
+                    "</small></p>",
+                ),
           )
           .join("") +
         "<h2>Mochila</h2>" +
@@ -2320,6 +2393,7 @@ function nav(n) {
   if (!modal && mode === "walk")
     return step(n === -2 ? 0 : n === 2 ? 2 : Math.sign(n));
   if (!b) return;
+  if (!modal && mode === "arrange") return deckNav(n, b);
   if (b.type === "range" && horizontal) {
     b.value = +b.value + n * 5;
     b.dispatchEvent(new Event("input"));
@@ -2389,6 +2463,15 @@ function cancel() {
   else settings();
 }
 function command(k) {
+  if ($("#studio")) {
+    if (["ok", "esc", "start"].includes(k)) {
+      unlock();
+      full(false);
+      if (k !== "esc" && $("#studio").hasAttribute("data-wait")) startStudio();
+      else closeStudio();
+    }
+    return;
+  }
   if (activeShot) {
     if (k === "ok") defend();
     if (k === "start" || k === "esc") freeze(!freezeDefense);
@@ -2420,13 +2503,13 @@ function command(k) {
   if (typeof k == "number") return nav(k);
   if (k == "ok") {
     let b = controls()[idx];
-    if (!modal && mode == "cooking") tap();
+    if (!modal && mode == "cooking") kitchenStep();
     else if (!modal && mode == "walk") step(0);
     else b?.click();
     return;
   }
   if (modal) return;
-  if (k == "t" && sel < 0) endTurn();
+  if (k == "t" && mode === "battle" && sel < 0) endTurn();
   if (k == "book" && mode != "home" && !mini) book();
   if ((k == "lt" || k == "rt") && mode == "battle" && sel >= 0) {
     let a = [...ui.querySelectorAll(".foe")],
@@ -2447,6 +2530,7 @@ document.addEventListener("pointerdown", () => {
 document.addEventListener(
   "click",
   (e) => {
+    if (e.target.closest("#studio")) return;
     if (e.isTrusted && !e.target.closest('button[onclick="full()"]'))
       full(false);
     if (e.target.closest(".ingredient")) cue(5, 0.65, 0.8);
@@ -2600,7 +2684,7 @@ function loop(t) {
   if (mode === "shop") marketTick(t);
   tracks.forEach((a, i) => {
     let v =
-      i == cur && !document.hidden
+      i == cur && !$("#studio") && !document.hidden
         ? opt.music *
           0.01 *
           (modal
@@ -2619,6 +2703,14 @@ function loop(t) {
   }
   if (mini && !modal && !document.hidden) {
     let m = mini;
+    if (m.lead > 0) {
+      m.lead -= dt;
+      if (m.lead <= 0) {
+        if (m.auto) return ready(1);
+        if (m.cut) $("#status").textContent = "Mexida 1/3";
+      }
+      return;
+    }
     m.t += dt / (opt.slow ? 2 : 1);
     m.x = m.t / (m.cut ? 1.5 : 3.2);
     $("#needle").style.left = m.x * 100 + "%";
@@ -2646,4 +2738,5 @@ document.addEventListener("visibilitychange", () => {
   } else music(cur);
 });
 home();
+studioIntro();
 requestAnimationFrame(loop);

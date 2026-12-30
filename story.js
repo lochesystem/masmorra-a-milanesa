@@ -379,16 +379,16 @@ function recap() {
 function fryUI() {
   return station(
     "<h1>Bolinho de arroz à milanesa</h1>" +
-      pic("f12", "", "height:34cqh") +
+      pot(["rice3", "rice4", "rice5"]) +
       "<p>Arroz de ontem, farinha de rosca e molho de tomate.</p>" +
       row(
         btn("Fritar", "cook(0,true)", "gold") +
-          btn("Preparo automático", "serve()"),
+          btn("Preparo automático", "cook(0,true,-1,true)"),
       ),
   );
 }
 function serve() {
   mini = null;
   g.cooked++;
-  story("finale", "end");
+  go("bolinho");
 }

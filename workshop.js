@@ -128,7 +128,7 @@ function pipeHint() {
   focusAt(p.hint);
 }
 function exchangeArt(t) {
-  return t === 0 ? "<b class=token>$</b>" : pic(t === 1 ? "c10" : "f11");
+  return t === 0 ? "<b class=token>$</b>" : pic(t === 1 ? "c10" : "f25");
 }
 function pipeTile(mask, lit, i, hint) {
   const straight = mask === 5 || mask === 10;
