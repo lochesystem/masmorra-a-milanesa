@@ -343,7 +343,7 @@ function settings() {
             ) +
             (mode != "home" ? btn("Menu", "closePop();home()", "red") : ""),
         ) +
-        "<small>v0.3.3 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
+        "<small>v0.3.4 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
     ),
   );
 }
@@ -504,6 +504,7 @@ const names = [
     "Chef Mil-Folhas",
     ...cast,
     ...pantry.map((p) => p[0]),
+    ...guests.map((v) => v.name),
   ],
   parts = [
     "Alho",
@@ -802,6 +803,7 @@ function turn(n = 0) {
 }
 function intent(e) {
   if (e.job) return crewJob(e) === "attack" ? crewPower(e) : 0;
+  if (e.id >= 24) return pattern(e).damage;
   if (e.id >= 18)
     return [
       8,
@@ -832,7 +834,7 @@ function intent(e) {
 function tell(e) {
   if (e.job) return crewIntent(e);
   if (e.id === 22 && intent(e) < 0) return "◆ Aliado +8";
-  if (e.id >= 6 && e.id < 18) return warning(e);
+  if ((e.id >= 6 && e.id < 18) || e.id >= 24) return warning(e);
   let d = intent(e);
   return d < 0
     ? "◆ Guarda " + -d
@@ -1299,19 +1301,23 @@ async function enemyAction(e, j, d, foes) {
       ? (j + 1) % foes.length
       : j;
   const title =
-    e.id >= 18 && !def
-      ? pantry[e.id - 18][3]
-      : e.id >= 6 && e.id < 18
-        ? specialMoves[e.id - 6]
-        : def
-          ? target === j
-            ? "Levantar guarda"
-            : "Proteger " + names[g.en[target].id]
-          : !d
-            ? "Discussão na cozinha"
-            : d === 18
-              ? "Prato principal"
-              : moves[e.id][0];
+    e.id >= 24
+      ? def
+        ? "Levantar guarda"
+        : guests[e.id - 24].move
+      : e.id >= 18 && !def
+        ? pantry[e.id - 18][3]
+        : e.id >= 6 && e.id < 18
+          ? specialMoves[e.id - 6]
+          : def
+            ? target === j
+              ? "Levantar guarda"
+              : "Proteger " + names[g.en[target].id]
+            : !d
+              ? "Discussão na cozinha"
+              : d === 18
+                ? "Prato principal"
+                : moves[e.id][0];
   const msg = ui.querySelector(".msg");
   msg.textContent = names[e.id] + " • " + title;
   foe.classList.add("acting");
@@ -2781,6 +2787,7 @@ document.addEventListener("visibilitychange", () => {
     if (!lesson && !modal && mini) settings();
   } else music(cur);
 });
+registerGuests();
 home();
 studioIntro();
 requestAnimationFrame(loop);

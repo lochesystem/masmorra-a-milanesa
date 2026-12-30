@@ -70,7 +70,7 @@ function journey(context) {
           ? "Chefe neste andar"
           : "Chefe na fase " + nextBoss.chapter) +
         " · " +
-        (nextBoss.id === g.region && g.atRest ? cast[nextBoss.boss] : "???")
+        (nextBoss.id === g.region && g.atRest ? names[bossId(nextBoss)] : "???")
       : "Sem chefes à frente";
     subtitle = "<small>" + message + "</small>";
   }

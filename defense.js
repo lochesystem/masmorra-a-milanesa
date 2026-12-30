@@ -3,19 +3,28 @@
 const commonHP = [28, 34, 30, 38, 32];
 const specialHP = [46, 52, 58, 96, 66, 72, 78, 132, 84, 90, 98, 174];
 function encounterHP(id, chapter) {
+  if (roster.includes(id)) return bossHealth(id, chapter);
   if (id >= 18) return pantry[id - 18][1] + 2 * (chapter - 1);
-  if (id === 5) return 65; // Legacy Chef. Campaign bosses use 9, 13, 17.
+  if (id === 5) return 65; // Legacy Chef.
   if (id >= 6) return specialHP[id - 6];
   return commonHP[id] + 2 * (chapter - 1);
 }
 const lootType = (id) =>
-  id >= 18
-    ? pantry[id - 18][2]
-    : id < 6
-      ? id
-      : [0, 4, 3, 3, 1, 4, 1, 1, 5, 2, 3, 5][id - 6];
+  id >= 24
+    ? guests[id - 24].food
+    : id >= 18
+      ? pantry[id - 18][2]
+      : id < 6
+        ? id
+        : [0, 4, 3, 3, 1, 4, 1, 1, 5, 2, 3, 5][id - 6];
 const sprite = (id) =>
-  id >= 18 ? "foe" + (id - 18) : id < 6 ? "a" + id : "rival" + (id - 6);
+  id >= 24
+    ? "boss" + id
+    : id >= 18
+      ? "foe" + (id - 18)
+      : id < 6
+        ? "a" + id
+        : "rival" + (id - 6);
 const specialMoves = [
   "Estouro da rolha",
   "Azeitona expressa",
@@ -36,6 +45,7 @@ function pattern(e) {
     h = e.hp / e.max;
   const a = (power, ...times) => ({ damage: power * times.length, times });
   const guard = (damage) => ({ damage, times: [], area: damage > 0 });
+  if (e.id >= 24) return guestPattern(e, a, guard);
   switch (i) {
     case 0:
       return n % 2 ? a(3, 950, 1800) : a(5, 1150);
@@ -104,7 +114,11 @@ function warning(e) {
     " × " +
     p.damage / p.times.length +
     " · Aparar" +
-    (p.damage === 18 ? " · " + e.hits + "/3" : "")
+    (e.id === 32 && p.damage === 16
+      ? " · " + e.hits + "/3"
+      : p.damage === 18
+        ? " · " + e.hits + "/3"
+        : "")
   );
 }
 function judge(delta, assist) {
@@ -232,7 +246,7 @@ function launch(im, id, span, n, total) {
 async function volley(e, j, d, foe, im, msg) {
   const turnState = g;
   const p =
-    e.id >= 6 && e.id < 18
+    (e.id >= 6 && e.id < 18) || e.id >= 24
       ? pattern(e)
       : { times: e.id === 0 ? [1050, 1700, 2540] : [1150] };
   const beats = p.area ? [1000] : p.times,

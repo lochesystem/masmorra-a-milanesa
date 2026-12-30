@@ -48,6 +48,7 @@ function campaignStart(order) {
   g.route =
     order?.route ||
     regions.slice(0, regions.findIndex((r) => r.finale) + 1).map((r) => r.id);
+  g.lineup = order || lesson ? null : drawBosses(g.route, g.worldSeed);
   g.memory = order ? "entrega" : "";
   enterRegion(regionById(g.route[0]));
 }
@@ -116,7 +117,7 @@ function elite() {
 }
 function boss() {
   g.encounter = "boss";
-  meet([region().boss + 6]);
+  meet([bossId()]);
 }
 function camp() {
   g.atRest = true;
@@ -131,10 +132,12 @@ function campUI() {
   const r = region();
   return panel(
     "Antes do duelo",
-    pic("rival" + r.boss, "", "height:28cqh") +
+    pic(sprite(bossId(r)), "", "height:28cqh") +
       "<h2>" +
-      cast[r.boss] +
-      "</h2><p>Descanso • " +
+      names[bossId(r)] +
+      "</h2><p style='max-width:90cqh;margin:auto'>" +
+      (bossTips[bossId(r)] || guests[bossId(r) - 24].tip) +
+      "</p><p>Descanso • " +
       g.hp +
       "/48 PV · Retomada salva</p>" +
       row(
@@ -155,17 +158,23 @@ function afterFight() {
     if (r.id === "sal")
       g.meals.length < 3 ? g.meals.push([3, 1]) : g.bag.push(6);
     story(
-      r.id + "Post",
+      r.id +
+        "Post" +
+        (r.boss != null && bossId(r) !== r.boss + 6 ? bossId(r) : ""),
       r.boss != null ? "camp" : r === regions[0] ? "fair" : "exit",
     );
   } else if (g.encounter === "boss")
-    story(r.id + "Victory", r.finale ? "fry" : "exit");
+    story(
+      r.finale && bossId(r) !== 17 ? "salaoGuestVictory" : r.id + "Victory",
+      r.finale ? "fry" : "exit",
+    );
   else explore();
 }
 function exitUI() {
   return panel(
     "Passagem aberta",
-    journey("exit") + pic("nica5", "", "height:23cqh") +
+    journey("exit") +
+      pic("nica5", "", "height:23cqh") +
       "<h2>" +
       region().title +
       "</h2><p>" +
@@ -278,20 +287,26 @@ function atlas() {
   pop(
     panel(
       region().title,
-      journey("map") + row(
-        mapUI(true) +
-          '<div class="col"><p>◆ ' +
-          region().goal +
-          " · " +
-          g.keys +
-          "/" +
-          region().need +
-          "</p><p>♜ Portão · ♨ Fogão</p><p>▲ Perigo · ! Luta</p><p>+ Suprimentos · $ Feira</p><p>★ Máquina de sobras</p><small>Semente " +
-          g.worldSeed +
-          "</small>" +
-          (lesson?"":"<small class=songName>♫ "+floorSongs[region().chapter-1]+"</small>") + btn("Voltar", "closePop()") +
-          "</div>",
-      ),
+      journey("map") +
+        row(
+          mapUI(true) +
+            '<div class="col"><p>◆ ' +
+            region().goal +
+            " · " +
+            g.keys +
+            "/" +
+            region().need +
+            "</p><p>♜ Portão · ♨ Fogão</p><p>▲ Perigo · ! Luta</p><p>+ Suprimentos · $ Feira</p><p>★ Máquina de sobras</p><small>Semente " +
+            g.worldSeed +
+            "</small>" +
+            (lesson
+              ? ""
+              : "<small class=songName>♫ " +
+                floorSongs[region().chapter - 1] +
+                "</small>") +
+            btn("Voltar", "closePop()") +
+            "</div>",
+        ),
     ),
   );
 }
@@ -336,7 +351,9 @@ function walk() {
     r.chapter +
     " · " +
     r.title +
-    '</div>' + journey('hud') + '</div><div class="corner col" style="width:100%"><div class=tag>' +
+    "</div>" +
+    journey("hud") +
+    '</div><div class="corner col" style="width:100%"><div class=tag>' +
     (trap
       ? 'Espere para alternar o perigo<span class="padHint"> · Y</span>'
       : taskHint()) +

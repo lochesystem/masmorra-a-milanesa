@@ -14,7 +14,14 @@ const brigades = {
   ],
 };
 function crewMember(id, slot) {
-  const [art, hp, job, strength] = brigades[id][slot];
+  const [art, baseHp, job, baseStrength] = brigades[id][slot];
+  const tier = region().act;
+  const hp = g.lineup
+      ? [10, 12, 15][tier] - (job === "attack" ? 1 : 0)
+      : baseHp,
+    strength = g.lineup
+      ? { attack: [4, 5, 5], guard: [5, 6, 7], weaken: [2, 2, 3] }[job][tier]
+      : baseStrength;
   return {
     id: art,
     hp,
@@ -37,7 +44,7 @@ function crewJob(e) {
   return e.job;
 }
 function crewPower(e) {
-  return g.crew.id === 17 ? 5 : e.strength;
+  return g.crew.id === 17 ? (g.lineup && !region().act ? 4 : 5) : e.strength;
 }
 function crewIntent(e) {
   switch (crewJob(e)) {
