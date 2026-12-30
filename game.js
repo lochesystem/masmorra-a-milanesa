@@ -343,7 +343,7 @@ function settings() {
             ) +
             (mode != "home" ? btn("Menu", "closePop();home()", "red") : ""),
         ) +
-        "<small>v0.3.4 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
+        "<small>v0.3.5 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
     ),
   );
 }
@@ -390,7 +390,7 @@ function begin(order = null) {
   g = {
     seed: Date.now() >>> 0,
     hp: 48,
-    deck: [0, 1, 2, 3, 4, 0, 0, 1, 2, 2],
+    deck: [lesson ? 0 : 20, 1, 2, 3, 4, 0, 0, 1, 2, 2],
     bag: [],
     meals: [],
     log: [],
@@ -537,13 +537,17 @@ const cards = [
   ["Rolo", 2, "15 de dano", 15],
   ["Frigideira", 1, "4 dano e 4 guarda", 4],
   ["Garfada", 1, "3 dano • compre 1", 3],
-  ["Canja", 1, "Cure 3 PV • uso único"],
+  ["Canja", 1, "+3 PV e limpa • uso único"],
   ["Intervalo", 0, "Compre 1 • +1 energia"],
   ["Moedor", 2, "4 × 3 de dano", 12, 4],
   ["Toque final", 0, "1 de dano", 1],
-  ["Salada", 1, "8 de guarda"],
+  ["Salada", 1, "8 guarda • limpa efeitos"],
   ["Soco", 1, "7 de dano", 7],
   ["Tridente", 2, "3 × 4 e 3 guarda", 12, 3],
+  ["Esporos", 1, "3 dano • veneno −3 por 3 turnos", 3],
+  ["Limão", 1, "4 dano • ½ ataque por 2 turnos", 4],
+  ["Panelada", 2, "6 dano • pula 1 ação do alvo", 6],
+  ["Cebola", 1, "5 dano • silêncio por 2 turnos", 5],
 ];
 const samples = [],
   hurtSprites = [],
@@ -733,6 +737,7 @@ function meet(list, first = false) {
     if (id >= 6)
       for (const pose of ["hurt", "strike"])
         new Image().src = asset(pose + id + ".webp");
+  cleanse();
   g.first = first;
   g.guard = 0;
   g.costs = [];
@@ -787,7 +792,9 @@ function turn(n = 0) {
 
     if (meal.i === 4 && g.turn <= meal.v) n++;
   }
+  if (hasEffect(g, "shock")) g.energy--;
   draw(5 + n);
+  releaseCards();
   g.notice =
     (meal && [4, 5].includes(meal.i)
       ? meal.v >= g.turn
@@ -801,7 +808,7 @@ function turn(n = 0) {
         : g.buff) || "Acerte o dano exato para ganhar uma parte especial.";
   go("battle");
 }
-function intent(e) {
+function baseIntent(e) {
   if (e.job) return crewJob(e) === "attack" ? crewPower(e) : 0;
   if (e.id >= 24) return pattern(e).damage;
   if (e.id >= 18)
@@ -831,7 +838,7 @@ function intent(e) {
           : -8;
   return [6, 8, 5, e.hits >= 2 ? 5 : 14, 6][i];
 }
-function tell(e) {
+function baseTell(e) {
   if (e.job) return crewIntent(e);
   if (e.id === 22 && intent(e) < 0) return "◆ Aliado +8";
   if ((e.id >= 6 && e.id < 18) || e.id >= 24) return warning(e);
@@ -888,7 +895,9 @@ function rivals(i, target) {
           h = target ? e.hp - plan.loss : 0;
         return btn(
           "<span class=intent>" +
-            tell(e) +
+            (target && statusPreview(e, i, plan)
+              ? statusPreview(e, i, plan)
+              : tell(e)) +
             "</span>" +
             (defenseHint(e)
               ? "<span class=resist>" +
@@ -897,6 +906,7 @@ function rivals(i, target) {
                   : defenseHint(e)) +
                 "</span>"
               : "") +
+            ailmentArt(e) +
             actorFrame(e) +
             "<span class=name>" +
             eLabel(e) +
@@ -931,13 +941,18 @@ function battle() {
     target = cards[i]?.[3],
     total = Math.max(
       0,
-      g.en.reduce((s, e) => s + Math.max(0, intent(e)), 0) -
-        g.reduce -
-        g.guard -
-        g.crust,
+      (hasEffect(g, "poison") ? 2 : 0) +
+        Math.max(
+          0,
+          g.en.reduce((s, e) => s + Math.max(0, intent(e)), 0) -
+            g.reduce -
+            g.guard -
+            g.crust,
+        ),
     );
   return (
     rivals(i, target) +
+    ailmentArt(g) +
     '<div class="tag msg">' +
     (g.discard
       ? "Escolha uma carta para descartar"
@@ -956,8 +971,12 @@ function battle() {
         return card(
           c,
           "pick(" + j + ")",
-          j == sel ? "sel" : "",
-          !g.discard && cards[c][1] > g.energy,
+          !g.discard && sealed(j)
+            ? "sealed " + sealed(j)
+            : j == sel
+              ? "sel"
+              : "",
+          !g.discard && (sealed(j) || cards[c][1] > g.energy),
         ).replace(
           "<button",
           '<button style="--a:' +
@@ -997,12 +1016,12 @@ function pick(j) {
   handSlot = j;
   let i = g.hand[j];
   if (g.discard) {
-    g.bin.push(...g.hand.splice(j, 1));
+    g.bin.push(removeHeld(j));
     g.discard = false;
     go("battle");
     return;
   }
-  if (cards[i][1] > g.energy) return;
+  if (sealed(j) || cards[i][1] > g.energy) return;
   sel = sel == j ? -1 : j;
   if (sel >= 0 && !cards[i][3]) return hit(-1);
   render();
@@ -1022,6 +1041,7 @@ function hit(j) {
     toast("Escolha uma carta");
     return;
   }
+  if (sealed(sel)) return;
   let i = g.hand[sel],
     e = g.en[j];
   if (cards[i][3] && !e) return;
@@ -1032,7 +1052,7 @@ function hit(j) {
   }
   if (cards[i][3]) for (const foe of g.en) if (foe.id === 13) foe.shield = 0;
   g.energy -= cards[i][1];
-  g.hand.splice(sel, 1);
+  removeHeld(sel);
   if (![4, 13, 14].includes(i)) g.bin.push(i);
   sel = -1;
   if (i == 4) {
@@ -1050,6 +1070,7 @@ function hit(j) {
     draw(1);
     g.energy++;
   }
+  if (i === 13 || i === 17) cleanse();
   if (i == 17) g.guard += 8;
   if (!e) {
     g.notice = cards[i][0] + " • " + cards[i][2];
@@ -1072,6 +1093,14 @@ function hit(j) {
   if (i == 11) g.guard += 4;
   if (i == 19) g.guard += 3;
   if (i == 12) draw(1);
+  const applied = statusPreview(e, i, plan);
+  if (
+    ailmentKeys[i - 20] &&
+    plan.loss > 0 &&
+    e.hp > plan.loss &&
+    !(i === 22 && e.steadyUntil >= g.turn)
+  )
+    afflict(e, ailmentKeys[i - 20]);
   e.hp -= plan.loss;
   e.shield = plan.shield;
   e.shell = plan.shell;
@@ -1088,7 +1117,7 @@ function hit(j) {
       );
   } else if (e.id == 2 && !e.kid && !e.split && e.hp < 8) {
     e.split = true;
-    g.en.push({ ...e, kid: true, hp: 4, max: 4 });
+    g.en.push({ ...e, effects: {}, steadyUntil: 0, kid: true, hp: 4, max: 4 });
   }
   if (e.id == 5 && e.hp <= 32 && !g.phase) g.phase = 1;
   g.notice =
@@ -1100,7 +1129,8 @@ function hit(j) {
         "Dano " +
         plan.loss +
         " • " +
-        names[e.id];
+        names[e.id] +
+        (applied ? " • " + applied : "");
   locked = true;
 
   let im = document.querySelectorAll(".mon")[j],
@@ -1117,6 +1147,7 @@ function hit(j) {
   }, impactTime);
 }
 function win() {
+  cleanse();
   g.crew = null;
   g.bag.push(...g.drops);
   g.gold += 5;
@@ -1368,7 +1399,7 @@ async function endTurn(force = false) {
   if (locked || g.discard || mode != "battle") return;
   if (
     !force &&
-    g.hand.some((i) => cards[i][1] <= g.energy && i != 4) &&
+    g.hand.some((i, j) => !sealed(j) && cards[i][1] <= g.energy && i != 4) &&
     g.energy > 0
   )
     return pop(
@@ -1389,6 +1420,10 @@ async function endTurn(force = false) {
   ui.classList.add("responding");
   ui.inert = true;
   try {
+    if (hasEffect(g, "poison")) await poisonTick(g);
+    expire(g);
+    g.stunnedCard = null;
+    g.sealed = [];
     g.en.forEach((e, j) => {
       e.shield = 0;
       foes[j].querySelector(".name").innerHTML = eLabel(e) + bar(e.hp, e.max);
@@ -1399,7 +1434,13 @@ async function endTurn(force = false) {
       order.sort((a, b) => Number(!!g.en[b].leader) - Number(!!g.en[a].leader));
     for (const j of order) {
       if (!g.hp || (g.crew && !g.en.some((x) => x.leader && x.hp > 0))) break;
-      if (g.en[j].hp > 0) await enemyAction(g.en[j], j, intents[j], foes);
+      const foe = g.en[j];
+      if (foe.hp > 0) {
+        await statusTurn(foe, j, intents[j], foes);
+        if (g.hp && foe.hp > 0 && hasEffect(foe, "poison"))
+          await poisonTick(foe, foes[j]);
+        expire(foe);
+      }
     }
   } finally {
     ui.inert = false;
@@ -2272,6 +2313,8 @@ function dish() {
       btn("Voltar ao fogão", "go('stove')"),
   );
 }
+const combatGuide =
+  "<h2>Efeitos de combate</h2><p>Cartas só aplicam efeitos se tirarem PV. Apare ou bloqueie todo o dano para evitar o efeito. Canja e Salada limpam os efeitos ativos. A energia já perdida não volta.</p><p>Veneno tira 3 PV do alvo por 3 turnos ou 2 PV da Nica por 2 turnos, após agir. Ignora guarda. Reaplicar renova a duração.</p><p>Paralisia reduz pela metade cada golpe por 2 turnos, arredondando para cima. Nica perde 1 energia por 1 turno.</p><p>Atordoamento cancela uma ação. O alvo resiste nas duas rodadas seguintes. Na Nica, trava um ataque por 1 turno.</p><p>Silêncio impede guarda, apoio e efeitos negativos por 2 turnos. Na Nica, trava cartas sem dano por 1 turno, exceto Canja e Salada. Sempre sobra uma opção se houver carta jogável.</p>";
 function book() {
   if (locked || moving) return;
   pop(
@@ -2284,6 +2327,7 @@ function book() {
         " cortes exatos · " +
         g.cooked +
         " pratos</p><div class=scroll>" +
+        (mode === "battle" ? combatGuide : "") +
         recipes
           .map(([n, k, f, a, d], i) =>
             i === 6
@@ -2311,6 +2355,7 @@ function book() {
                 ),
           )
           .join("") +
+        (mode !== "battle" ? combatGuide : "") +
         "<h2>Mochila</h2>" +
         row(g.bag.map(part).join(" "), "wrap") +
         "<h2>Baralho</h2>" +

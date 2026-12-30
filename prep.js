@@ -3,6 +3,7 @@
 function arrange(next) {
   g.destination = next.id;
   g.reserve ??= [11, 6];
+if(!lesson&&!g.spiceKit){g.reserve.push(20,21,22,23);g.spiceKit=true;}
   g.beforeDeck = [g.deck.slice(), g.reserve.slice()];
   go("arrange");
 }
