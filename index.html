@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+  /><title>Masmorra à Milanesa • O cardápio revida</title>
+  <style>
+    #stage > canvas[hidden] {display:none!important}
+    @font-face {
+      font-family: A;
+      src: url(font.ttf);
+    }
+    * {
+      box-sizing: border-box;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      margin: 0;
+      background: #160f20;
+      color: #ffedc7;
+      overflow: hidden;
+      font:
+        2.8vh A,
+        Georgia;
+      display: grid;
+      place-items: center;
+      height: 100dvh;
+    }
+    #stage {
+      width: min(100vw, 200dvh);
+      height: min(100dvh, 65vw);
+      isolation: isolate;
+      overflow: hidden;
+      position: relative;
+      background: #261629 url(bg.webp) center/cover;
+      container-type: size;
+    }
+    #ui,
+    #stage > canvas,
+    #fx,
+    #pause,
+    .fill {
+      position: absolute;
+      inset: 0;
+    }
+    #ui,
+    #pause {
+      font:
+        2.85cqh/1.13 A,
+        Georgia;
+    }
+    #fx {
+      z-index: 35;
+      pointer-events: none;
+    }
+    #pause {
+      z-index: 40;
+    }
+    .row,
+    .col,
+    .veil,
+    .center {
+      display: flex;
+      gap: 1.2cqh;
+      align-items: center;
+      justify-content: center;
+    }
+    .col,
+    .veil {
+      flex-direction: column;
+    }
+    .veil {
+      position: absolute;
+      inset: 0;
+      background: #170f24ac;
+      z-index: 12;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+      text-align: center;
+    }
+    h1 {
+      font-size: 6cqh;
+      line-height: 1;
+    }
+    h2 {
+      font-size: 4cqh;
+    }
+    small {
+      font: bold 2.25cqh/1.2 system-ui;
+    }
+    button,
+    .tag,
+    .paper {
+      font: inherit;
+      position: relative;
+      border: 0.42cqh solid #251429;
+      border-radius: 1.7cqh;
+      padding: 1cqh 2.1cqh;
+      background: linear-gradient(165deg, #287b70, #104440);
+      color: #fff4cd;
+      box-shadow:
+        inset 0 0 0 0.32cqh #ebbf77,
+        0 0.55cqh #261428,
+        0 0.8cqh 1.2cqh #160b2355;
+      text-shadow: 0 0.24cqh #211126;
+      white-space: nowrap;
+    }
+    button {
+      cursor: pointer;
+      min-height: 5.8cqh;
+      transition: transform 0.13s;
+    }
+    button:disabled {
+      filter: grayscale(0.6) brightness(0.72);
+      cursor: default;
+    }
+    button:hover:enabled,
+    button:focus-visible,
+    .focus,
+    .sel {
+      outline: 0.45cqh solid #ffe677;
+      outline-offset: 0.24cqh;
+      filter: brightness(1.12);
+      z-index: 9;
+    }
+    button:active {
+      transform: translateY(0.35cqh);
+    }
+    .paper,
+    .cream {
+      color: #311a24;
+      background: radial-gradient(ellipse, #fff2cd 30%, #f7d69c 85%, #c88754);
+      text-shadow: none;
+      box-shadow:
+        inset 0 0 0 0.35cqh #ab6840,
+        inset 0 0 2cqh #b1684277,
+        0 0.6cqh #231528;
+    }
+    .paper {
+      padding: 3cqh;
+      white-space: normal;
+      max-width: 94%;
+      max-height: 96%;
+      gap: 2cqh;
+      overflow: auto;
+    }
+    .red {
+      background: #99372c;
+    }
+    .dark,
+    .tag {
+      background: #271831ed;
+    }
+    .gold {
+      background: #f8b834;
+      color: #34192a;
+      text-shadow: none;
+    }
+    .big {
+      font-size: 4cqh;
+      padding: 1.2cqh 5cqh;
+    }
+    .wrap {
+      flex-wrap: wrap;
+    }
+    .top {
+      position: absolute;
+      top: 2cqh;
+      left: 2cqh;
+      right: 2cqh;
+      display: flex;
+      gap: 1cqh;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .top > * {
+      pointer-events: auto;
+    }
+    .end {
+      margin-left: auto;
+    }
+    .icon {
+      height: 8cqh;
+      vertical-align: middle;
+      max-width: 13cqh;
+      object-fit: contain;
+    }
+    .actor {
+      position: absolute;
+      bottom: 0;
+      pointer-events: none;
+      z-index: 1;
+      width: 22%;
+      max-height: 61%;
+      object-fit: contain;
+      object-position: bottom;
+      animation: breathe 3s infinite ease-in-out;
+    }
+    .glow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at 10% 72%,
+        #ffb33580,
+        transparent 28%
+      );
+      mix-blend-mode: screen;
+      animation: pulse 1.4s infinite alternate;
+      pointer-events: none;
+    }
+    @keyframes pulse {
+      to {
+        opacity: 0.42;
+      }
+    }
+    @keyframes breathe {
+      50% {
+        translate: 0 1cqh;
+      }
+    }
+    .foes {
+      position: absolute;
+      bottom: 34%;
+      height: 58%;
+      width: 100%;
+      gap: 2cqw;
+    }
+    .foe {
+      background: none;
+      border: none;
+      padding: 0;
+      box-shadow: none;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.4cqh;
+    }
+    .foe:before {
+      content: "";
+      position: absolute;
+      bottom: 10cqh;
+      left: 6%;
+      width: 88%;
+      height: 5cqh;
+      border-radius: 100%;
+      background: #231326b5;
+      filter: blur(0.6cqh);
+    }
+    .mon {
+      height: 40cqh;
+      width: 28cqw;
+      object-fit: contain;
+      object-position: bottom;
+      filter: drop-shadow(0.3cqh 0.55cqh 0.15cqh #310c2b60);
+      animation: breathe 2.2s ease-in-out infinite;
+      transform-origin: bottom;
+    }
+    .foe:nth-child(even) img {
+      animation-delay: -1s;
+    }
+    .foe:hover img,
+    .foe.focus img {
+      filter: drop-shadow(0 0 0.8cqh gold);
+    }
+    .name {
+      position: relative;
+      background: #ffe4ae;
+      border: 0.34cqh solid #271629;
+      border-radius: 1cqh;
+      padding: 0.2cqh 1cqh;
+      color: #24172a;
+      text-shadow: none;
+      min-width: 19cqh;
+    }
+    .hp {
+      display: block;
+      height: 1.4cqh;
+      background: #421521;
+      border: 0.24cqh solid #261426;
+      border-radius: 1cqh;
+      overflow: hidden;
+    }
+    .hp i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(#ff8452, #c72526);
+    }
+    .intent {
+      font-size: 3cqh;
+      background: #ffe5ab;
+      color: #392032;
+      text-shadow: none;
+      padding: 0.4cqh 1.4cqh;
+      border-radius: 2cqh;
+      border: 0.3cqh solid;
+    }
+    .hand {
+      position: absolute;
+      bottom: -1.5%;
+      width: 100%;
+      z-index: 4;
+      gap: 0;
+      align-items: flex-end;
+    }
+    .card {
+      width: 21cqh;
+      height: 27cqh;
+      padding: 0.5cqh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 2.8cqh;
+      line-height: 1.04;
+      white-space: normal;
+      transition: 0.15s;
+    }
+    .hand .card {
+      margin: 0 -0.45cqh;
+      rotate: var(--a);
+      transform-origin: bottom;
+      translate: 0 var(--y);
+    }
+    .card img {
+      width: 100%;
+      height: 13cqh;
+      object-fit: cover;
+      border-radius: 1cqh;
+      mix-blend-mode: multiply;
+    }
+    .card b {
+      background: #19465b;
+      color: white;
+      border: 0.32cqh solid #211629;
+      display: grid;
+      place-items: center;
+      width: 4.6cqh;
+      height: 4.6cqh;
+      border-radius: 50%;
+      position: absolute;
+      left: -1.3cqh;
+      top: -1.5cqh;
+      font-size: 3.2cqh;
+    }
+    .card small {
+      font-size: 2.15cqh;
+      height: 6.6cqh;
+    }
+    .hand button:is(:hover, .focus, .sel):enabled {
+      translate: 0 -4cqh;
+      rotate: 0deg;
+      z-index: 8;
+    }
+    .msg {
+      position: absolute;
+      bottom: 27.7%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      font-size: 2.45cqh;
+      padding: 0.5cqh 1.6cqh;
+      pointer-events: none;
+      max-width: 96%;
+      white-space: normal;
+      text-align: center;
+    }
+    .corner {
+      position: absolute;
+      bottom: 3cqh;
+      z-index: 7;
+    }
+    .left {
+      left: 2cqh;
+    }
+    .right {
+      right: 2cqh;
+    }
+    .float {
+      position: absolute;
+      left: 50%;
+      top: 38%;
+      transform: translate(-50%);
+      font: 5cqh A;
+      text-shadow:
+        0 3px 3px #210c20,
+        2px 0 #210c20;
+      animation: up 1s forwards;
+      color: #ffdc63;
+      white-space: nowrap;
+    }
+    @keyframes up {
+      to {
+        top: 19%;
+        opacity: 0;
+      }
+    }
+    .bar {
+      position: relative;
+      width: 72cqh;
+      height: 6cqh;
+      border: 0.5cqh solid #241226;
+      border-radius: 1.5cqh;
+      background: linear-gradient(
+        90deg,
+        #a98978 35%,
+        #459870 35% 70%,
+        #ffd04a 70% 82%,
+        #613124 82%
+      );
+    }
+    #needle {
+      position: absolute;
+      height: 140%;
+      width: 1.4cqh;
+      top: -20%;
+      background: white;
+      box-shadow: 0 0 0 0.4cqh #2a1423;
+      border-radius: 1cqh;
+    }
+    input {
+      width: 34cqh;
+      accent-color: #176651;
+    }
+    .scroll {
+      max-height: 53cqh;
+      overflow: auto;
+      padding: 1cqh;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(9, 2.7cqh);
+      gap: 0.3cqh;
+    }
+    .grid span {
+      height: 2.7cqh;
+      font-size: 2.2cqh;
+      text-align: center;
+    }
+    @media (orientation: portrait) {
+      body:after {
+        content: "Gire o celular para jogar em paisagem";
+        position: fixed;
+        bottom: 12%;
+        font: 16px system-ui;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.01s !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+    button.card {
+      overflow: visible;
+    }
+    .hand {
+      bottom: 0.6%;
+    }
+    .card {
+      height: 25cqh;
+    }
+    .card img {
+      height: 12cqh;
+    }
+    .card small {
+      height: 6cqh;
+      font-size: 2cqh;
+    }
+    .hand button:is(:hover, .focus, .sel):enabled {
+      translate: 0 -1cqh;
+      z-index: 10;
+    }
+    .msg {
+      bottom: 27.6%;
+      z-index: 3;
+    }
+    .hand {
+      pointer-events: none;
+    }
+    .hand button {
+      pointer-events: auto;
+    }
+    .mon {
+      height: 39cqh;
+    }
+    .foes {
+      bottom: 34.7%;
+    }
+    .foe {
+      gap: 0.1cqh;
+    }
+    .top img {
+      height: 7cqh;
+    }
+    .name {
+      font-size: 2.6cqh;
+    }
+    @media (max-aspect-ratio: 8/5) {
+      .hand .card {
+        width: 20cqh;
+      }
+      .corner .big {
+        font-size: 3cqh;
+        padding: 1cqh 2cqh;
+      }
+    }
+  </style>
+  <div id="stage">
+    <div id="ui"></div>
+    <div id="fx"></div>
+    <div id="pause" hidden></div>
+  </div>
+  <script src="three.min.js"></script>
+  <script src="game.js"></script>
+</html>

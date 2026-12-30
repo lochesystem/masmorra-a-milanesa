@@ -1,2 +1,19 @@
-# masmorra-a-milanesa
-Masmorra à Milanesa • O cardápio revida. Explore, lute com cartas e cozinhe os monstros.
+# Masmorra à Milanesa · 0.1.1
+
+**O cardápio revida.** Explore a Despensa Municipal, enfrente monstros com cartas e prepare uma refeição antes de encarar o Chef Mil-Folhas.
+
+[Jogar no navegador](https://lochesystem.github.io/masmorra-a-milanesa/)
+
+Escolha uma carta e depois o alvo. Um corte com dano exato rende uma parte especial. Combine duas partes no fogão e tente acertar a faixa dourada.
+
+## Controles
+
+- Toque ou mouse para selecionar. No celular, jogue em paisagem.
+- GameSir em modo padrão. Direcional ou analógico esquerdo para navegar, A confirma, B volta, Y encerra o turno, X alterna tela cheia e Start abre os ajustes.
+- Teclado com setas, Enter, Esc, T e F. Use Espaço na cozinha.
+
+## Desenvolvimento
+
+Sirva a raiz com `python -m http.server 8080` e acesse http://localhost:8080/. O progresso e os volumes ficam salvos no navegador. O GitHub Pages publica a raiz da branch main.
+
+As licenças de Three.js e Alegreya estão em LICENSE-three e LICENSE-font.
