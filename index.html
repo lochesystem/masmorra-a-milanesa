@@ -1084,6 +1084,151 @@
         opacity: 0;
       }
     }
+    .responding .hand,
+    .responding .corner {
+      opacity: 0.46;
+    }
+    .responding .foe:not(.acting) {
+      filter: brightness(0.67);
+    }
+    .responding .foe.acting {
+      z-index: 4;
+    }
+    .acting .intent {
+      background: #a01e23;
+      color: #fff3aa;
+      outline: 0.46cqh solid #ffda53;
+    }
+    .responding .foe.protected .mon {
+      filter: drop-shadow(0 0 2cqh #60efff);
+    }
+    #stage .responding .msg {
+      font-size: 3.1cqh;
+      background: #471626;
+      color: #ffec9c;
+      z-index: 9;
+    }
+    .incoming,
+    .recoil {
+      position: absolute;
+      translate: -50% -50%;
+      pointer-events: none;
+    }
+    .incoming {
+      width: 14cqh;
+      height: 14cqh;
+      filter: drop-shadow(0 0.7cqh 0.15cqh #330e1a);
+    }
+    .cloud {
+      border-radius: 50%;
+      background: #fffacc;
+      box-shadow:
+        inset -2cqh -2cqh currentColor,
+        4cqh 0 currentColor,
+        -3cqh 2cqh currentColor,
+        1cqh -4cqh #fff;
+    }
+    .swipe {
+      width: 40cqh;
+      border-top: 3cqh solid white;
+      border-bottom: 1cqh solid currentColor;
+      border-radius: 50%;
+      box-shadow: 0 -1cqh currentColor;
+    }
+    .rim {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        ellipse,
+        transparent 46%,
+        #bf051459 75%,
+        #f51108df
+      );
+      animation: fadeRim 0.25s ease-out both;
+    }
+    .rim.blue {
+      background: radial-gradient(
+        ellipse,
+        transparent 48%,
+        #35ceff50 76%,
+        #12aeefce
+      );
+    }
+    @keyframes fadeRim {
+      to {
+        opacity: 0;
+      }
+    }
+    .recoil {
+      left: 10%;
+      top: 55%;
+      width: 25cqh;
+      height: 25cqh;
+      background: #ff5418;
+      border-radius: 50%;
+      box-shadow:
+        0 0 0 0.8cqh #ffdf71,
+        0 0 0 1.5cqh #251123;
+      rotate: -10deg;
+      animation: popHit 0.5s both;
+    }
+    .recoil:before {
+      content: "";
+      position: absolute;
+      inset: -6cqh;
+      z-index: -1;
+      background: #ffde47;
+      clip-path: polygon(
+        0 37%,
+        30% 31%,
+        22% 0,
+        48% 22%,
+        68% 1%,
+        72% 25%,
+        98% 16%,
+        82% 43%,
+        100% 65%,
+        75% 65%,
+        85% 94%,
+        56% 78%,
+        32% 100%,
+        30% 76%,
+        0 84%,
+        17% 59%
+      );
+    }
+    .recoil img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .recoil.blue {
+      background: #176298;
+      clip-path: polygon(50% 0, 95% 15%, 88% 69%, 50% 100%, 12% 69%, 5% 15%);
+      text-align: center;
+      border-radius: 0;
+    }
+    .recoil.blue:before {
+      inset: 1.3cqh;
+      background: #65e6ff;
+      clip-path: inherit;
+    }
+    .recoil b {
+      font: 900 16cqh/1.35 system-ui;
+      color: #fff;
+      text-shadow: 0 0.8cqh #135680;
+    }
+    .reply.blue strong {
+      color: #c6ffff;
+      text-shadow: 0.4cqh 0.7cqh #1384cf;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .recoil,
+      .reply,
+      .rim {
+        animation: none !important;
+      }
+    }
   </style>
   <div id="stage">
     <div id="ui"></div>
@@ -1091,5 +1236,5 @@
     <div id="pause" hidden></div>
   </div>
   <script src="three.min.js"></script>
-  <script src="game.js?v=0.1.3"></script>
+  <script src="game.js?v=0.1.4"></script>
 </html>

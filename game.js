@@ -894,7 +894,245 @@ function reward(i) {
   if (i >= 0) g.deck.push(i);
   explore();
 }
-function endTurn(force = false) {
+const beat = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const moves = [
+  ["Bafo de alho", "PUF!", "#daef62"],
+  ["Escudada", "PÁ!", "#ffa32d"],
+  ["Barrigada de gelatina", "PLOFT!", "#ff60ab"],
+  ["Jato de pressão", "FSSSH!", "#ffdf92"],
+  ["Nuvem de esporos", "POF!", "#b4ee5a"],
+  ["Garfo e faca", "TCHÁ!", "#ff834b"],
+];
+for (const n of [0, 1, 2, 3, 4, 5, 7, 8])
+  new Image().src = asset("b" + n + ".webp");
+function transient(cls, html, time) {
+  const node = document.createElement("div");
+  node.className = cls;
+  node.innerHTML = html;
+  fx.append(node);
+  setTimeout(() => node.remove(), time);
+  return node;
+}
+function point(el) {
+  const box = stage.getBoundingClientRect(),
+    r = el.getBoundingClientRect();
+  return [
+    ((r.x + r.width / 2 - box.x) / box.width) * 100,
+    ((r.y + r.height / 2 - box.y) / box.height) * 100,
+  ];
+}
+function incoming(e, im, n, to) {
+  if (quiet.matches) return;
+  const [x, y] = point(im),
+    [tx, ty] = to;
+  const puff = [0, 3, 4].includes(e.id);
+  const node = transient(
+    "incoming " + (puff ? "cloud" : "swipe"),
+    "<i></i>",
+    155,
+  );
+  node.style.color = moves[e.id][2];
+  node.animate(
+    [
+      { left: x + "%", top: y + "%", scale: 0.14, rotate: "0deg" },
+      {
+        left: tx + "%",
+        top: ty + "%",
+        scale: 1,
+        rotate: (n % 2 ? 45 : -40) + "deg",
+      },
+    ],
+    { duration: 150, easing: "ease-in", fill: "both" },
+  );
+}
+function labelAt(x, y, text, line, blue, time = 540) {
+  const word = transient(
+    "comic reply" + (blue ? " blue" : ""),
+    "<strong>" + text + "</strong><span>" + line + "</span>",
+    time,
+  );
+  word.style.cssText =
+    "left:" + x + "%;top:" + y + "%;animation-duration:" + time + "ms";
+  return word;
+}
+function absorb(d, e) {
+  for (const key of ["reduce", "guard", "crust"]) {
+    const used = Math.min(d, g[key]);
+    g[key] -= used;
+    d -= used;
+    if (key === "crust" && used && !g.crust) {
+      e.hp -= 3;
+      if (e.hp <= 0) {
+        drop(e);
+        g.crumb = g.boss;
+      }
+    }
+  }
+  g.hp = Math.max(0, g.hp - d);
+  return d;
+}
+function reaction(id, d, amount, n, count) {
+  const hurt = d > 0,
+    soft = quiet.matches;
+  const head = ui.querySelector(".top"),
+    face = head.querySelector("img");
+  face.src = asset(hurt ? "b8.webp" : "a8.webp");
+  const health = head.children[1],
+    guard = head.children[2];
+  health.innerHTML = "♥ " + g.hp + "/48" + bar(g.hp, 48);
+  guard.textContent =
+    "Guarda " + g.guard + (g.crust ? " • Crosta " + g.crust : "");
+  const tint = transient("rim" + (hurt ? "" : " blue"), "", 250);
+  if (soft) tint.style.opacity = ".27";
+  if (!soft) {
+    const force = hurt ? Math.min(1.6, 0.42 + d / 10) : 0.38;
+    ui.animate(
+      [
+        { translate: "0 0" },
+        { translate: force + "cqh " + force + "cqh" },
+        { translate: -force + "cqh 0" },
+        { translate: "0 0" },
+      ],
+      178,
+    );
+    ui.querySelectorAll(".actor").forEach((el, i) =>
+      el.animate(
+        [
+          { transform: "none" },
+          {
+            transform:
+              "translateY(" +
+              (hurt ? 10 : -13) +
+              "cqh) rotate(" +
+              (i ? 1 : -1) * (hurt ? 17 : -25) +
+              "deg)",
+          },
+          { transform: "none" },
+        ],
+        280,
+      ),
+    );
+    (hurt ? health : guard).animate(
+      [
+        { scale: 1 },
+        { scale: 1.22, background: hurt ? "#e73120" : "#117db7" },
+        { scale: 1 },
+      ],
+      260,
+    );
+    burst(stage.clientWidth * 0.21, stage.clientHeight * 0.54, 10);
+  }
+  if (hurt) {
+    cue(
+      [2, 1, 2, 0, 2, 1][id],
+      0.87,
+      [1.27, 0.89, 0.67, 0.74, 0.85, 1.2][id] + n * 0.06,
+    );
+    sound(id === 2 ? 360 : 149 + d * 5, 0.23, id === 2 ? 63 : 39, "triangle");
+  } else {
+    cue(3, 0.85, 1.14 + n * 0.08);
+    sound(870, 0.15, 490);
+  }
+  const time = n === count - 1 ? 510 : 196;
+  const badge = transient(
+    "recoil" + (hurt ? "" : " blue"),
+    hurt ? pic("b8", "") : "<b>◆</b>",
+    time,
+  );
+  badge.style.animationDuration = time + "ms";
+  const line =
+    (count > 1 ? n + 1 + "/" + count + " · " : "") +
+    (hurt ? "−" + d + " PV" : "Bloqueou " + amount) +
+    (hurt && d < amount ? " · ◆ " + (amount - d) : "");
+  labelAt(22, 49, hurt ? moves[id][1] : "TIN!", line, !hurt, time);
+}
+async function enemyAction(e, j, d, foes) {
+  const foe = foes[j],
+    im = foe.querySelector(".mon"),
+    def = d < 0;
+  const target = def && e.id === 4 ? (j + 1) % foes.length : j;
+  const title = def
+    ? target === j
+      ? "Levantar guarda"
+      : "Proteger " + names[g.en[target].id]
+    : !d
+      ? "Discussão na cozinha"
+      : d === 18
+        ? "Prato principal"
+        : moves[e.id][0];
+  const msg = ui.querySelector(".msg");
+  msg.textContent = names[e.id] + " • " + title;
+  foe.classList.add("acting");
+  im.src = asset("b" + (def && e.id === 1 ? 7 : e.id) + ".webp");
+  const count = e.id === 0 || d === 9 ? 3 : 1;
+  if (!quiet.matches)
+    im.animate(
+      [
+        { transform: "none" },
+        {
+          transform: "translateY(-2cqh) rotate(-7deg) scale(.88)",
+          offset: 0.45,
+        },
+        { transform: "translateY(3cqh) rotate(5deg) scale(1.18)" },
+      ],
+      { duration: 275, fill: "forwards" },
+    );
+  cue(5, 0.45, 0.74);
+  await beat(135);
+  if (d <= 0) {
+    await beat(145);
+    const ally = g.en[target],
+      el = foes[target];
+    ally.shield -= d;
+    el.querySelector(".name").innerHTML = eLabel(ally) + bar(ally.hp, ally.max);
+    const [x, y] = point(el.querySelector(".mon"));
+    labelAt(
+      x,
+      y,
+      def ? "CLANG!" : "CHEGA!",
+      def ? "◆ +" + -d + " Guarda" : "Segunda fase",
+      def,
+    );
+    if (def) el.classList.add("protected");
+    cue(def ? 3 : 2, 1, 0.78);
+  } else {
+    let sum = 0;
+    for (let n = 0; n < count; n++) {
+      incoming(e, im, n, [21, 54]);
+      await beat(150);
+      const before = e.hp,
+        hit = absorb(d / count, e);
+      sum += hit;
+      reaction(e.id, hit, d / count, n, count);
+      if (before !== e.hp) {
+        const [x, y] = point(im);
+        labelAt(x, y, "CRAC!", "Crosta • −3 PV", false, 640);
+        im.src = hurtSprites[e.id].src;
+        foe.querySelector(".name").innerHTML =
+          eLabel({ ...e, hp: Math.max(0, e.hp) }) +
+          bar(Math.max(0, e.hp), e.max);
+        cue(0, 0.68, 0.8);
+      }
+      if (!g.hp) break;
+      if (n < count - 1) await beat(48);
+    }
+    if (count > 1)
+      msg.textContent =
+        names[e.id] +
+        " • " +
+        (sum ? "−" + sum + " PV no total" : "Tudo bloqueado!");
+  }
+  await beat(240);
+  im.getAnimations()
+    .filter((a) => !a.animationName)
+    .forEach((a) => a.cancel());
+  im.src = asset("a" + e.id + ".webp");
+  foe.classList.remove("acting");
+  foe.querySelector(".intent").textContent = "✓";
+  if (e.hp <= 0) foe.style.opacity = "0";
+  await beat(280);
+}
+async function endTurn(force = false) {
   if (locked || g.discard || mode != "battle") return;
   if (
     !force &&
@@ -912,56 +1150,35 @@ function endTurn(force = false) {
       ),
     );
   locked = true;
-  let loss = 0;
-  g.en.forEach((e, j) => {
-    let d = intent(e);
-    let im = document.querySelectorAll(".mon")[j];
-    im.src = asset("b" + (d < 0 && e.id == 1 ? 7 : e.id) + ".webp");
-    im.animate([{ scale: "1" }, { scale: "1.16" }, { scale: "1" }], 430);
-    if (d <= 0) return;
-    let cut = Math.min(d, g.reduce);
-    d -= cut;
-    g.reduce -= cut;
-    let b = Math.min(g.guard, d);
-    d -= b;
-    g.guard -= b;
-    if (g.crust && d) {
-      b = Math.min(g.crust, d);
-      d -= b;
-      g.crust -= b;
-      if (!g.crust) {
-        e.hp -= 3;
-        if (e.hp <= 0) {
-          drop(e);
-          g.crumb = g.boss;
-        }
-      }
-    }
-    loss += d;
-  });
-  let intents = g.en.map(intent);
-  g.en.forEach((e) => {
-    e.shield = 0;
-    e.hits = 0;
-  });
-  intents.forEach((d, j) => {
-    if (d < 0) g.en[g.en[j].id == 4 ? (j + 1) % g.en.length : j].shield -= d;
-  });
+  sel = -1;
+  const initialHp = g.hp,
+    intents = g.en.map(intent);
+  const foes = [...ui.querySelectorAll(".foe")];
+  ui.classList.add("responding");
+  ui.inert = true;
+  try {
+    g.en.forEach((e, j) => {
+      e.shield = 0;
+      e.hits = 0;
+      foes[j].querySelector(".name").innerHTML = eLabel(e) + bar(e.hp, e.max);
+    });
+    for (let j = 0; j < foes.length && g.hp; j++)
+      await enemyAction(g.en[j], j, intents[j], foes);
+  } finally {
+    ui.inert = false;
+    ui.classList.remove("responding");
+  }
+  const loss = initialHp - g.hp;
   g.en = g.en.filter((e) => e.hp > 0);
-  g.hp = Math.max(0, g.hp - loss);
   g.guard = 0;
   g.bin.push(...g.hand.splice(0));
   g.turn++;
   if (g.phase) g.phase++;
-  toast(loss ? "−" + loss + " PV" : "Defendido!");
-  sound(137, 0.4, 45, "triangle");
   let bonus = g.apron && !loss ? 1 : 0;
   g.apron = false;
-  setTimeout(() => {
-    if (!g.hp) finish(false);
-    else if (!g.en.length) win();
-    else turn(bonus);
-  }, 520);
+  if (!g.hp) finish(false);
+  else if (!g.en.length) win();
+  else turn(bonus);
 }
 const maze = [
     "####B####",
