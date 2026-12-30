@@ -1,5 +1,8 @@
 # Masmorra à Milanesa · A última mesa
-## Campanha 0.2.5
+## Campanha 0.2.6
+
+Nas telas de toque, segure o analógico para avançar ou recuar e mova para os lados para girar 90°. A caminhada contínua para antes de uma interação. Solte e avance de novo ou use o botão de ação. Para interagir com algo atrás de você, vire primeiro. Em Opções, alterne entre analógico automático, ligado e desligado. No automático, conectar um controle físico oculta o analógico.
+
 
 O último passo no corredor se conecta à entrada dos inimigos. A escolha de prato fica na arena e encontros comuns começam diretamente quando a marmita está vazia. Alhozé e Sir Cascudo preparam suas poses durante as ações. O jogo respeita a preferência de movimento reduzido nas transições.
 

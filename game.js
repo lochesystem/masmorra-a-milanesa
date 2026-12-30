@@ -221,6 +221,7 @@ function home() {
   key = campaignKey;
   if (mode === "cooking") samples[4].pause();
   mode = "home";
+  syncThumb();
   mini = moving = null;
   if (renderer) renderer.domElement.hidden = true;
   music(0);
@@ -249,6 +250,7 @@ function pop(s) {
   if (mode === "cooking") samples[4].pause();
   if (!modal) returnFocus = controls()[idx];
   modal = s;
+  syncThumb();
   pause.hidden = false;
   pause.innerHTML = s;
   focusAt(0);
@@ -257,6 +259,7 @@ function closePop() {
   if (mode === "cooking" && mini && !mini.cut && opt.sfx)
     samples[4].play().catch(() => {});
   modal = "";
+  syncThumb();
   pause.hidden = true;
   pause.innerHTML = "";
   focusAt(controls().indexOf(returnFocus));
@@ -266,7 +269,7 @@ function help() {
   pop(
     panel(
       "Receita de aventura",
-      "<p>Escolha a carta e depois o alvo. Dano exato rende um ingrediente especial.<br>O número acima de cada bicho indica a próxima ação. Defenda-se!<br>Na despensa, siga o mapa e cozinhe antes do chef.</p><p>GameSir • direcional ou analógico para navegar · A confirma · B volta<br>Y encerra o turno · gatilhos miram · Start pausa · X tela cheia<br>Teclado • setas, Enter, Esc, T e F. Na cozinha e no aparo, use Espaço ou A. Na exploração, Select abre o mapa, Y espera e RT treina o aparo.</p>" +
+      "<p>Escolha a carta e depois o alvo. Dano exato rende um ingrediente especial.<br>O número acima de cada bicho indica a próxima ação. Defenda-se!<br>Na despensa, siga o mapa e cozinhe antes do chef.</p><p>Analógico na tela • segure para avançar ou recuar. Mova para o lado para girar 90°. Solte e empurre de novo para interagir.</p><p>GameSir • direcional ou analógico para navegar · A confirma · B volta<br>Y encerra o turno · gatilhos miram · Start pausa · X tela cheia<br>Teclado • setas, Enter, Esc, T e F. Na cozinha e no aparo, use Espaço ou A. Na exploração, Select abre o mapa, Y espera e RT treina o aparo.</p>" +
         btn("Entendi", "closePop()"),
     ),
   );
@@ -292,7 +295,11 @@ function settings() {
         .join("") +
         row(
           btn("Ritmo " + (opt.slow ? "lento" : "normal"), "toggle(0)") +
-            btn("Cozinha " + (opt.auto ? "automática" : "manual"), "toggle(1)"),
+            btn(
+              "Cozinha " + (opt.auto ? "automática" : "manual"),
+              "toggle(1)",
+            ) +
+            btn("Analógico " + thumbModes[opt.thumb || 0], "toggleThumb()"),
         ) +
         row(
           btn("Voltar", "closePop()") +
@@ -435,6 +442,7 @@ function render() {
     lost: receipt,
   }[mode]();
   if (mode === "battle" || mode === "meal") stageFight(from);
+  syncThumb();
   restoreFocus(previous);
 }
 const names = [
@@ -1516,9 +1524,9 @@ function view(t, handingOff = false) {
   renderer.render(scene, cam);
 }
 
-function step(rot) {
+function step(rot, reverse = false) {
   if (moving || mode != "walk" || modal) return;
-  let [dx, dy] = rot ? [0, 0] : dirs[g.d];
+  let [dx, dy] = rot ? [0, 0] : dirs[(g.d + (reverse ? 2 : 0)) % 4];
   let ahead = tile(g.x + dx, g.y + dy);
   if (!rot && ahead === "G") return atGate();
   if (ahead == "#") return;
@@ -2494,13 +2502,17 @@ function poll(t) {
     pads.find((p) => p.index === activePad) ||
     pads[0];
   if (!p) {
-    activePad = -1;
+    if (activePad >= 0) {
+      activePad = -1;
+      syncThumb();
+    }
     prev = [];
     stick = 0;
     return;
   }
   if (activePad !== p.index) {
     activePad = p.index;
+    syncThumb();
     prev = [];
     stick = 0;
     padMode = true;
@@ -2531,6 +2543,7 @@ function poll(t) {
   const scope = mode + ":" + !!modal + ":" + (sel >= 0);
   let first = dir !== stick;
   stick = dir;
+  if (pressed >= 0 || dir) releaseThumb();
   if (pressed >= 0) {
     repeatScope = "";
     command(padKeys[pressed]);
@@ -2568,6 +2581,7 @@ function loop(t) {
   let dt = Math.min(0.06, (t - last) / 1000);
   last = t;
   poll(t);
+  tickThumb(t);
   if (
     mode === "story" &&
     autoRead &&

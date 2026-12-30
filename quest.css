@@ -473,7 +473,107 @@
     animation-name: combatIdle;
   }
   @keyframes combatIdle {
-    0%, 100% { rotate: -.65deg; scale: 1; }
-    50% { rotate: .65deg; scale: .995 1.018; }
+    0%,
+    100% {
+      rotate: -0.65deg;
+      scale: 1;
+    }
+    50% {
+      rotate: 0.65deg;
+      scale: 0.995 1.018;
+    }
   }
 }
+#thumb {
+  position: absolute;
+  left: 3cqh;
+  bottom: 4cqh;
+  width: 32cqh;
+  aspect-ratio: 1;
+  z-index: 9;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+  -webkit-touch-callout: none;
+  opacity: 0.83;
+  background: radial-gradient(
+    circle,
+    #10182496 36%,
+    #321e2bcf 65%,
+    #241125ec 67%
+  );
+  box-shadow:
+    0 0.5cqh 1cqh #250c21a6,
+    inset 0 0 0 0.38cqh #341426;
+  transition: opacity 0.14s;
+}
+#thumb * {
+  pointer-events: none;
+}
+#thumb svg {
+  width: 100%;
+  height: 100%;
+  fill: #ffe7a1;
+  stroke: #391f26;
+  stroke-linejoin: round;
+}
+#thumb i {
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 37% 27%,
+    #56b7a4,
+    #216961 43%,
+    #103936 68%
+  );
+  border: 0.5cqh solid #311a23;
+  box-shadow:
+    0 0.65cqh 1cqh #180d21cc,
+    inset 0 0 0 0.52cqh #ffdc84,
+    inset 0 0 0 0.95cqh #99592f;
+  transform: translate(var(--tx, 0px), var(--ty, 0px));
+  transition: transform 0.14s ease-out;
+}
+#thumb i:before {
+  content: "";
+  position: absolute;
+  inset: 35%;
+  rotate: 45deg;
+  border: 0.48cqh solid #ffe394;
+  border-radius: 20%;
+  box-shadow: 0 0 0.6cqh #211124;
+}
+#thumb[data-dir] {
+  opacity: 1;
+  cursor: grabbing;
+}
+#thumb[data-dir] i {
+  transition: none;
+}
+#thumb[data-dir="-2"] path:nth-of-type(1),
+#thumb[data-dir="2"] path:nth-of-type(2),
+#thumb[data-dir="-1"] path:nth-of-type(3),
+#thumb[data-dir="1"] path:nth-of-type(4) {
+  fill: #fff;
+  filter: drop-shadow(0 0 3px #ffc33d);
+}
+.touchWalk .corner button[onclick="step(-1)"],
+.touchWalk .corner button[onclick="step(1)"] {
+  display: none;
+}
+.touchWalk .corner .row {
+  max-width: calc(100% - 74cqh);
+  flex-wrap: wrap;
+}
+.touchWalk .corner .tag {
+  max-width: calc(100% - 74cqh);
+  white-space: normal;
+}
+.touchWalk .corner button {
+  min-height: 10cqh;
+}
+.touchWalk .corner button.gold {
+  min-width: 29cqh;
+}
+.touchWalk .padHint { display: none; }

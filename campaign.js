@@ -350,7 +350,7 @@ function walk() {
     " · " +
     r.title +
     '</div></div><div class="corner col" style="width:100%"><div class=tag>' +
-    (trap ? "Espere para alternar o perigo · Y" : taskHint()) +
+    (trap ? 'Espere para alternar o perigo<span class="padHint"> · Y</span>' : taskHint()) +
     "</div>" +
     row(
       btn("↶", "step(-1)", "big") +
