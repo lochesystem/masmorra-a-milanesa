@@ -31,7 +31,7 @@
   padding: 0.45cqh 1.3cqh;
   box-shadow: 0 0 1.3cqh #190e26;
 }
-.nicaFx:before {
+.nicaFx:not(:has(.hushSign)):before {
   content: "";
   position: absolute;
   inset: -14cqh -80cqw -90cqh -2cqw;
@@ -422,4 +422,155 @@
 }
 .foe.helper .orbitStar {
   width: 4cqh;
+}
+/* Transient first-person effects sit behind floating combat text. */
+#fx .impactView {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+  animation: surgeFade 2.15s ease-out both;
+}
+@keyframes surgeFade {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  51% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.surge-poison {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    transparent 36%,
+    #74d82430 60%,
+    #79e01498 81%,
+    #20490ed9 103%
+  );
+  box-shadow: inset 0 0 9cqh #548616a6;
+}
+.surge-poison i {
+  position: absolute;
+  bottom: -7cqh;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  border: 0.32cqh solid #d3ff77;
+  box-shadow:
+    0 0 0.9cqh #a4ff1d,
+    inset 0 -0.5cqh 1cqh #5db311;
+  background:
+    radial-gradient(circle at 28% 20%, white 0 6%, transparent 12%),
+    radial-gradient(circle at 65% 77%, #ceff57be, transparent 29%),
+    radial-gradient(circle at 50% 44%, #8bc70738 31%, #b6fe35b8 68%, #499715);
+  animation: toxinRise var(--speed) var(--d) ease-out both;
+}
+@keyframes toxinRise {
+  0% {
+    translate: 0 0;
+    scale: 0.55;
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  50% {
+    translate: var(--drift) -51cqh;
+  }
+  82% {
+    opacity: 0.87;
+    scale: 1;
+  }
+  100% {
+    translate: 0 -98cqh;
+    opacity: 0;
+    scale: 1.27;
+  }
+}
+.surge-shock {
+  box-shadow:
+    inset 0 -3cqh 9cqh #54deff86,
+    inset 0 0 4cqh #3e7becec;
+}
+.surge-shock svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: white;
+  stroke-width: 3.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.surge-shock path {
+  stroke-dasharray: 1;
+  animation: runArc 0.8s var(--delay) ease-out both;
+}
+.surge-shock .corona {
+  stroke-width: 12;
+  stroke: #54eaff;
+  filter: drop-shadow(0 0 6px #1673ff);
+}
+.surge-shock .branch {
+  stroke: #a2fbff;
+  stroke-width: 2.5;
+  animation-delay: calc(var(--delay) + 0.18s);
+}
+@keyframes runArc {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  46% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+.surge-stun {
+  box-shadow: inset 0 0 10cqh #e29a3870;
+}
+.surge-stun img {
+  position: absolute;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: blur(0.22cqh) saturate(0.8);
+  animation: doubleVision 2s ease-in-out both;
+}
+@keyframes doubleVision {
+  0% {
+    translate: 0;
+    opacity: 0;
+  }
+  15% {
+    translate: calc(var(--side) * 10cqh) calc(var(--side) * -1.4cqh);
+    opacity: 0.56;
+  }
+  38% {
+    translate: calc(var(--side) * 6cqh) calc(var(--side) * 1.6cqh);
+    opacity: 0.39;
+  }
+  55% {
+    translate: calc(var(--side) * 7.2cqh) calc(var(--side) * -0.8cqh);
+    opacity: 0.44;
+  }
+  100% {
+    translate: 0;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .impactView {
+    display: none;
+  }
 }

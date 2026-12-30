@@ -99,6 +99,7 @@ function unlock() {
   }
   if (ac.state == "suspended") ac.resume();
   started = true;
+  syncHearing();
   music(cur < 0 ? 0 : cur);
 }
 function sound(f = 600, t = 0.1, end = f * 0.65, type = "sine") {
@@ -242,6 +243,8 @@ function home() {
   key = campaignKey;
   if (mode === "cooking") samples[4].pause();
   mode = "home";
+  clearNicaFX();
+  syncHearing();
   tuneLight();
   syncThumb();
   mini = moving = null;
@@ -343,7 +346,7 @@ function settings() {
             ) +
             (mode != "home" ? btn("Menu", "closePop();home()", "red") : ""),
         ) +
-        "<small>v0.3.6 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
+        "<small>v0.3.7 · Progresso salvo a cada decisão. Minigames reiniciam ao sair.</small>",
     ),
   );
 }
@@ -440,6 +443,7 @@ function render() {
   const previous =
     mode === g.mode ? controls()[idx]?.getAttribute("onclick") : null;
   mode = g.mode;
+  if (mode !== "battle") clearNicaFX();
   stage.style.backgroundImage = g.region
     ? "url(" + asset("arena" + (region().chapter - 1) + ".webp") + ")"
     : "";
@@ -462,6 +466,7 @@ function render() {
               ? 5 + region().chapter
               : 1,
   );
+  syncHearing();
   ui.innerHTML = {
     arrange: arrangeUI,
     bolinho: () =>
@@ -1422,6 +1427,7 @@ async function endTurn(force = false) {
   try {
     if (hasEffect(g, "poison")) await poisonTick(g);
     expire(g);
+    syncHearing();
     g.stunnedCard = null;
     g.sealed = [];
     g.en.forEach((e, j) => {

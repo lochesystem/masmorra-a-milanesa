@@ -251,6 +251,7 @@ async function statusTurn(e, j, d, foes) {
   await enemyAction(e, j, d, foes);
   if (state !== g || !k || !g.hp || before === g.hp) return;
   afflict(g, k);
+  nicaImpact(k);
   const [name, color, hint] = ailments[k];
   labelAt(24, 38, name, hint, false, 1250).style.color = color;
   cue(5, 0.5, 0.65);
@@ -283,4 +284,175 @@ function removeHeld(j) {
   if (j === g.stunnedCard) g.stunnedCard = null;
   else if (g.stunnedCard > j) g.stunnedCard--;
   return g.hand.splice(j, 1)[0];
+}
+
+// Route only combat music through the filter. UI, voice and parry cues stay clear.
+const battleAudio = new Map();
+function syncHearing() {
+  const muted = mode === "battle" && hasEffect(g, "mute");
+  for (const id of [2, 4]) {
+    let bus = battleAudio.get(id);
+    if (!bus && muted && cur === id && ac) {
+      const track = tracks[id];
+      if (location.protocol === "file:" && !track.src.startsWith("blob:"))
+        continue;
+      try {
+        const filter = ac.createBiquadFilter(),
+          gain = ac.createGain();
+        filter.type = "lowpass";
+        filter.frequency.value = Math.min(21000, ac.sampleRate * 0.49);
+        filter.Q.value = -3;
+        filter.connect(gain).connect(ac.destination);
+        const source = ac.createMediaElementSource(track);
+        source.connect(filter);
+        bus = { source, filter, gain, active: false };
+        battleAudio.set(id, bus);
+      } catch {
+        continue;
+      }
+    }
+    if (!bus || bus.active === (muted && cur === id)) continue;
+    bus.active = muted && cur === id;
+    const t = ac.currentTime;
+    for (const [param, target] of [
+      [
+        bus.filter.frequency,
+        bus.active ? 490 : Math.min(21000, ac.sampleRate * 0.49),
+      ],
+      [bus.gain.gain, bus.active ? 0.63 : 1],
+    ]) {
+      param.cancelScheduledValues(t);
+      param.setValueAtTime(Math.max(0.01, param.value), t);
+      param.exponentialRampToValueAtTime(
+        target,
+        t + (bus.active ? 0.24 : 0.46),
+      );
+    }
+  }
+}
+function clearNicaFX() {
+  fx.querySelectorAll(".impactView").forEach((el) => el.remove());
+  ui.getAnimations()
+    .filter((a) => a.id === "nicaSway")
+    .forEach((a) => a.cancel());
+}
+function electricEdges() {
+  // Each line starts on a side wall and races towards the middle of the hand.
+  let lines = "";
+  for (let j = 0; j < 6; j++) {
+    const side = j % 2,
+      pass = Math.floor(j / 2);
+    const origin = pass === 1 ? 13 : 28;
+    const points = [
+      [0, origin],
+      [26, origin + 42],
+      [12, 114],
+      [51, 162],
+      [29, 151],
+      [65, 241],
+      [35, 218],
+      [46, 310],
+      [15, 375],
+      [63, 445],
+      [41, 431],
+      [91, 519],
+      [182, 551],
+      [160, 519],
+      [294, 549],
+      [345, 528],
+      [414, 550],
+      [531, 530],
+      [617, 562],
+    ];
+    const d = points
+      .map(
+        ([x, y], n) =>
+          (n ? "L" : "M") +
+          (x + Math.round(14 * Math.sin(n * 11 + j * 31))) +
+          " " +
+          (y + Math.round(21 * Math.cos(11 * n + j * 13))),
+      )
+      .join("");
+    lines +=
+      '<g transform="' +
+      (side ? "translate(1280 0) scale(-1 1)" : "") +
+      '"><g style="--delay:' +
+      (pass * 0.45 + side * 0.09) +
+      's"><path class="corona" pathLength="1" d="' +
+      d +
+      '"/><path pathLength="1" d="' +
+      d +
+      '"/><path class="branch" pathLength="1" d="M46 310l58 49 -19 -41 75 63 M294 549l46 39 28 -12 62 39"/></g></g>';
+  }
+  return (
+    '<svg viewBox="0 0 1280 640" preserveAspectRatio="none">' + lines + "</svg>"
+  );
+}
+function nicaImpact(k) {
+  if (k === "mute") {
+    syncHearing();
+    return;
+  }
+  if (quiet.matches) return;
+  clearNicaFX();
+  const layer = transient("impactView surge-" + k, "", 2200);
+  layer.setAttribute("aria-hidden", "true");
+  if (k === "poison") {
+    for (let i = 0; i < 26; i++) {
+      const b = document.createElement("i");
+      const x = ((i * 13) % 43) * 0.79;
+      b.style.cssText =
+        "left:" +
+        (i % 2 ? 97 - x : x) +
+        "%;--d:" +
+        (((i * 137) % 790) - 245) +
+        "ms;--s:" +
+        (1.6 + ((i * 17) % 11) * 0.53) +
+        "cqh;--drift:" +
+        (i % 2 ? -1 : 1) * (3 + (i % 6)) +
+        "cqh;--speed:" +
+        (1220 + ((i * 193) % 535)) +
+        "ms";
+      layer.append(b);
+    }
+  } else if (k === "shock") {
+    layer.innerHTML = electricEdges();
+  } else if (k === "stun") {
+    const frame = stage.getBoundingClientRect();
+    for (const body of ui.querySelectorAll(".foe .mon")) {
+      const pose = body.lastElementChild;
+      if (!pose?.src) continue;
+      const r = pose.getBoundingClientRect();
+      for (const side of [-1, 1]) {
+        const copy = new Image();
+        copy.src = pose.src;
+        copy.style.cssText =
+          "--side:" +
+          side +
+          ";left:" +
+          (100 * (r.left - frame.left)) / frame.width +
+          "%;top:" +
+          (100 * (r.top - frame.top)) / frame.height +
+          "%;width:" +
+          (100 * r.width) / frame.width +
+          "%;height:" +
+          (100 * r.height) / frame.height +
+          "%";
+        layer.append(copy);
+      }
+    }
+    ui.animate(
+      [0, -1.1, 1.4, -0.95, 0.83, -0.58, 0.45, -0.21, 0].map((v, i) => ({
+        transform:
+          "translate(" +
+          v +
+          "cqh," +
+          v * Math.sin(i * 2) * 0.68 +
+          "cqh) rotate(" +
+          v * 0.38 +
+          "deg)",
+      })),
+      { duration: 545, id: "nicaSway" },
+    );
+  }
 }
