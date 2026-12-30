@@ -60,6 +60,7 @@ function enterRegion(r) {
     y: m.w - 2,
     d: m.rows[m.w - 3][1] === "#" ? 1 : 0,
     seen: {},
+    discovered: {},
     done: {},
     safe: false,
     pulse: 0,
@@ -84,7 +85,7 @@ function checkpoint(slot) {
 }
 function retry(slot) {
   g = JSON.parse(localStorage[key + slot]);
-  go(g.mode);
+  restoreWalk();
 }
 function onward() {
   const r = region();
@@ -97,7 +98,7 @@ function onward() {
   else finish(true);
 }
 function atGate() {
-  if (g.keys < region().need) return toast("Falta concluir • " + region().goal);
+  if (g.keys < region().need) return toast(taskHint());
   if (g.cleared) return onward();
   if (g.order) return elite();
   story(g.region + "Pre", "elite");
@@ -198,19 +199,54 @@ function backMap() {
   explore();
 }
 function markSeen() {
-  for (let dy = -2; dy <= 2; dy++)
-    for (let dx = -2; dx <= 2; dx++) {
-      let x = g.x + dx,
-        y = g.y + dy;
-      if (
-        x >= 0 &&
-        x < width() &&
-        y >= 0 &&
-        y < width() &&
-        Math.abs(dx) + Math.abs(dy) <= 3
-      )
-        g.seen[y * width() + x] = 1;
-    }
+  // Ground next to the player is known. Only reveal items actually faced.
+  g.discovered ??= {};
+  g.seen[pos()] = 1;
+  for (const [dx, dy] of dirs) g.seen[pos() + dx + dy * width()] = 1;
+  const [dx, dy] = dirs[g.d];
+  for (let i = 1; i <= 4; i++) {
+    const x = g.x + i * dx,
+      y = g.y + i * dy,
+      c = tile(x, y),
+      k = y * width() + x;
+    g.seen[k] = 1;
+    if (labels[c]) g.discovered[k] = 1;
+    if (c === "#" || c === "G") break;
+  }
+}
+function taskHint() {
+  if (g.cleared) return "Volte ao portão para descer";
+  if (g.region === "despensa")
+    return g.keys
+      ? "Use a chave no portão da feira"
+      : "Encontre a chave de cobre para abrir o portão da feira";
+  if (g.keys >= region().need) return "Siga até o portão liberado";
+  return region().goal + " · " + g.keys + "/" + region().need;
+}
+function collectCopper() {
+  if (!g.done[pos()]) {
+    g.done[pos()] = 1;
+    g.keys = 1;
+    cue(3, 0.6);
+  }
+  explore();
+  const note = transient(
+    "pickedKey",
+    pic("object0", "") + "Chave de cobre coletada",
+    1900,
+  );
+  note.setAttribute("role", "status");
+}
+function restoreWalk() {
+  if (
+    g.region === "despensa" &&
+    tile(g.x, g.y) === "K" &&
+    !g.done[pos()] &&
+    ["device", "walk"].includes(g.mode)
+  )
+    return collectCopper();
+  if (g.mode === "walk") markSeen();
+  go(g.mode);
 }
 function mapUI(big = false) {
   let w = width();
@@ -224,8 +260,9 @@ function mapUI(big = false) {
       .join("")
       .split("")
       .map((c, i) => {
-        let show = g.seen[i] || c === "G" || c === "K" || c === "F",
-          symbol = !show || g.done[i] ? "" : emblem[c] || "";
+        let show = g.seen[i],
+          symbol =
+            !show || !g.discovered?.[i] || g.done[i] ? "" : emblem[c] || "";
         return (
           '<span class="' +
           (i === pos()
@@ -238,7 +275,11 @@ function mapUI(big = false) {
                   ? "spot"
                   : "path") +
           '">' +
-          (i === pos() ? "▲▶▼◀"[g.d] : symbol) +
+          (i === pos()
+            ? '<i class="bearing" style="transform:rotate(' +
+              g.d * 90 +
+              'deg)"></i>'
+            : symbol) +
           "</span>"
         );
       })
@@ -275,7 +316,7 @@ function describe(c, k) {
         ? "Portão trancado"
         : cast[region().elite];
   if (g.done[k]) return "Avançar";
-  if (c === "K") return region().goal;
+  if (c === "K") return g.region === "despensa" ? "Pegar chave" : region().goal;
   if (c === "T") return region().risk + (danger(k) ? " • PERIGO" : " • Livre");
   return labels[c] || "Avançar";
 }
@@ -309,13 +350,7 @@ function walk() {
     " · " +
     r.title +
     '</div></div><div class="corner col" style="width:100%"><div class=tag>' +
-    (trap
-      ? "Espere para alternar o perigo · Y"
-      : g.keys < r.need
-        ? r.goal + " · " + g.keys + "/" + r.need + "   ◆  →  ♜"
-        : g.cleared
-          ? "Volte ao portão para descer"
-          : "Portão liberado • ♜") +
+    (trap ? "Espere para alternar o perigo · Y" : taskHint()) +
     "</div>" +
     row(
       btn("↶", "step(-1)", "big") +
@@ -340,6 +375,7 @@ function landed() {
   g.pulse++;
   if (c === "G") return atGate();
   if (g.done[k] || !labels[c]) return explore();
+  if (c === "K" && g.region === "despensa") return collectCopper();
   g.done[k] = 1;
   switch (c) {
     case "K":
@@ -384,6 +420,7 @@ function resetScene() {
   if (scene) {
     const cache = new Set();
     scene.traverse((o) => {
+      if (o.userData.guard) cache.add(o.userData.guard);
       if (o.geometry) cache.add(o.geometry);
       if (o.material) {
         cache.add(o.material);
@@ -398,24 +435,19 @@ function resetScene() {
   }
   renderer = scene = cam = null;
 }
-function marker(c) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 160;
-  const ctx = canvas.getContext("2d");
-  ctx.beginPath();
-  ctx.arc(80, 80, 67, 0, 7);
-  ctx.fillStyle = c === "T" ? "#a42821" : "#391932";
-  ctx.fill();
-  ctx.strokeStyle = "#ffdb72";
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.fillStyle = "#fff0ba";
-  ctx.font = "bold 82px serif";
-  ctx.textAlign = "center";
-  ctx.fillText(c === "K" ? "◆" : emblem[c], 80, 108);
-  const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+function prop(c) {
+  if (c === "K") return "object" + (region().chapter - 1);
+  return {
+    T: "object9",
+    "+": "object10",
+    G: g.keys >= region().need ? "rival" + region().elite : "object11",
+    A: "a0",
+    F: "f12",
+    D: "a2",
+    C: "a3",
+    P: "f15",
+    $: "f14",
+  }[c];
 }
 // Standalone commissions can be extended without replaying Cida's rescue.
 const orders = [
@@ -513,11 +545,6 @@ function closeOrder() {
   home();
 }
 const devices = {
-  despensa: [
-    "Chave de cobre",
-    "Retire a chave do molho. A de latão fica com o sargento.",
-    ["Cobre", "Latão", "Ferro"],
-  ],
   sal: [
     "Dreno coberto de sal",
     "Abra as comportas da esquerda para a direita.",
@@ -576,7 +603,7 @@ function panelDevice() {
         : "";
   return panel(
     title,
-    pic("nica4", "", "height:23cqh") +
+    pic(prop("K"), "", "height:23cqh") +
       "<p>" +
       hint +
       "</p>" +

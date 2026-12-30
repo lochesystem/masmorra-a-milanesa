@@ -1,12 +1,12 @@
 # Masmorra à Milanesa · A última mesa
-## Prévia de campanha 0.2.1
+## Prévia de campanha 0.2.2
 
 Sirva a raiz com `python -m http.server 8080`. Abra http://localhost:8080. A versão clássica usa outro espaço de salvamento. Ao baixar um HTML avulso o navegador pode associar o progresso ao caminho local daquele arquivo.
 
 ### Jogar
 
 - Na história, A ou Enter avança. Pular preserva a escolha da lembrança. O treino inicial é opcional.
-- No mapa, ◆ indica o dispositivo e ♜ o portão. Conclua os dispositivos e aproxime-se do portão para enfrentar o elite. ▲ indica risco e Y alterna o ciclo. Select abre o mapa. RT abre o treino.
+- O mapa registra os pontos vistos no corredor. A chave de cobre é coletada ao avançar até ela. No mapa, ◆ indica o dispositivo e ♜ o portão. Conclua os dispositivos e aproxime-se do portão para enfrentar o elite. ▲ indica risco e Y alterna o ciclo. Select abre o mapa. RT abre o treino.
 - A barra no canto inferior direito e o brilho do projétil sinalizam a hora de aparar. Use A, Espaço ou toque em qualquer ponto da área de combate. A sequência inteira devolve o golpe sem consumir cartas. Pressão ambiental exige Guarda. Start pausa durante o voo. Em Opções, ative Aparo fácil para ampliar a janela de 110 para 154 ms.
 - Após o final, abra Encomendas no menu. Cada entrega sorteia novos mapas e usa um salvamento separado da campanha. Há uma entrega ativa por vez.
 

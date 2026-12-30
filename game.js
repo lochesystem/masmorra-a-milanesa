@@ -325,7 +325,7 @@ function resumeRun() {
   g = JSON.parse(localStorage[key]);
   sel = -1;
   locked = false;
-  render();
+  restoreWalk();
 }
 function newRun() {
   if (localStorage[key])
@@ -1246,12 +1246,24 @@ function explore() {
   if (g.cleared && mode === "shop" && g.region === "despensa")
     return go("exit");
   g.guard = g.crust = 0;
-  g.seen[pos()] = 1;
+  markSeen();
   go("walk");
 }
 function build() {
   try {
     const T = THREE;
+    const props = new Map(),
+      loader = new T.TextureLoader();
+    function loadProp(name) {
+      if (!props.has(name))
+        props.set(
+          name,
+          loader.load(asset(name + ".webp"), (t) => {
+            t.colorSpace = T.SRGBColorSpace;
+          }),
+        );
+      return props.get(name);
+    }
     renderer = new T.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(
       Math.min(1.25, devicePixelRatio, 960 / stage.clientWidth),
@@ -1350,29 +1362,30 @@ function build() {
             );
           }
           if (labels[c]) {
-            let map = {
-                B: "a5",
-                A: "a0",
-                F: "f12",
-                E: "a3",
-                D: "a2",
-                C: "a3",
-                P: "f15",
-                $: "f14",
-              },
-              mat = new T.SpriteMaterial({
-                map: !map[c]
-                  ? marker(c)
-                  : new T.TextureLoader().load(
-                      asset(map[c] + ".webp"),
-                      (t) => (t.colorSpace = T.SRGBColorSpace),
-                    ),
-                transparent: true,
-              });
+            const mat = new T.SpriteMaterial({
+              map: loadProp(prop(c)),
+              transparent: true,
+              alphaTest: 0.04,
+            });
             let o = new T.Sprite(mat);
-            o.scale.set(1.9, 1.9, 1);
-            o.position.set(X, 1.05, Z);
-            o.userData.key = y * width() + x;
+            const size =
+              c === "T" ? 2.65 : c === "K" ? 1.65 : c === "G" ? 1.45 : 1.9;
+            o.scale.set(size, c === "T" ? size * 0.55 : size, 1);
+            o.position.set(
+              X,
+              c === "T" ? 0.65 : c === "G" ? 1.65 : c === "K" ? 1.18 : 0.94,
+              Z,
+            );
+            o.userData = {
+              key: y * width() + x,
+              kind: c,
+              originX: X,
+              originZ: Z,
+            };
+            if (c === "G") {
+              o.userData.open = g.keys >= region().need;
+              o.userData.guard = loadProp("rival" + region().elite);
+            }
             scene.add(o);
           }
         }
@@ -1414,9 +1427,31 @@ function view(t) {
   if (!moving && t - (renderer.last || 0) < 110) return;
   renderer.last = t;
   for (const o of scene.children)
-    if (o.isSprite)
+    if (o.isSprite) {
+      if (o.userData.kind === "G") {
+        const { originX, originZ } = o.userData;
+        const dx = cam.position.x - originX,
+          dz = cam.position.z - originZ,
+          d = Math.max(1, Math.hypot(dx, dz));
+        o.position.x = originX + (0.42 * dx) / d;
+        o.position.z = originZ + (0.42 * dz) / d;
+      }
+      if (
+        o.userData.kind === "G" &&
+        !o.userData.open &&
+        g.keys >= region().need
+      ) {
+        o.material.map.dispose();
+        o.material.map = o.userData.guard;
+        o.userData.open = true;
+      }
+      if (o.userData.kind === "K" && !quiet.matches)
+        o.position.y = 1.18 + 0.065 * Math.sin(t / 330);
       o.visible =
-        !g.done[o.userData.key] && o.position.distanceTo(cam.position) > 2.1;
+        !(g.cleared && o.userData.kind === "G") &&
+        !g.done[o.userData.key] &&
+        o.position.distanceTo(cam.position) > 2.1;
+    }
   renderer.render(scene, cam);
 }
 
