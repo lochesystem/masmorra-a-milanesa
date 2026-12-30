@@ -73,7 +73,7 @@
   inset: 0;
   z-index: 60;
   touch-action: none;
-  background: linear-gradient(0deg, #120c28cc, transparent 45%);
+
 }
 .missile {
   position: absolute;
@@ -88,37 +88,39 @@
 }
 #pan {
   position: absolute;
-  top: 79%;
-  left: 50%;
-  translate: -50% -50%;
+  bottom: 3%;
+  right: 2%;
   width: 21cqh;
-  height: 21cqh;
-  border-radius: 50%;
-  font-size: 3.5cqh;
-  background:
-    radial-gradient(circle, #20172e 59%, transparent 60%),
-    conic-gradient(#ffde77 var(--p), #58374a 0);
-  padding: 0;
+  height: 7.4cqh;
+  border: .3cqh solid #d5ae72;
+  border-radius: 1.15cqh;
+  background: #251529f5;
+  box-shadow: 0 .35cqh .5cqh #210f24;
+  padding: 0 0 1.25cqh;
+  font: 2.85cqh A, Georgia;
+  color: #ffedbc;
+  overflow: hidden;
   z-index: 5;
 }
-#pan.soon {
-  box-shadow: 0 0 3cqh gold;
-}
-#pan.now {
-  background: #fff68d;
-  color: #3d1329;
-  box-shadow: 0 0 4cqh #fff25a;
-  scale: 1.14;
-}
-.timing {
+#pan::after {
+  content: "";
   position: absolute;
-  bottom: 2%;
-  width: 100%;
-  text-align: center;
-  font-size: 3.15cqh;
-  color: #fff4ce;
-  text-shadow: 0 0.3cqh black;
+  inset: auto 6% .65cqh;
+  height: .85cqh;
+  border-radius: .3cqh;
+  background: linear-gradient(to right, #ffdd74 var(--p, 0%), transparent 0),
+    linear-gradient(to right, #694953 var(--gate,84%), #c0802b 0);
 }
+#pan.soon {border-color:#ffde72}
+#pan.now {
+  color: #361629;
+  background: #ffde72;
+  text-shadow:none;
+}
+#pan.now::after {background:#8a421c}
+.flight .missile img {width:8.5cqh;height:8.5cqh;filter:drop-shadow(0 .3cqh .5cqh #301323)}
+.flight .missile.glint img {filter:brightness(1.4) drop-shadow(0 0 .32cqh white) drop-shadow(0 0 1.15cqh #ffcf39)}
+.responding:has(~ .flight) .corner.right {visibility:hidden}
 .navigator {
   position: absolute;
   top: 13%;

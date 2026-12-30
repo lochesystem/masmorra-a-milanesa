@@ -116,7 +116,7 @@ function freeze(v) {
     activeShot.ok = false;
   }
   const b = $("#pan");
-  if (b) b.textContent = v ? "Pausado • Start / toque" : "Aparar";
+  if (b) b.textContent = v ? "Pausado" : "Aparar";
 }
 document.addEventListener("visibilitychange", () => {
   if (activeShot) freeze(document.hidden);
@@ -129,11 +129,7 @@ function launch(im, id, span, n, total) {
     node.innerHTML =
       '<div class="missile">' +
       pic("f" + lootType(id), "") +
-      '</div><button id="pan">Aparar</button><div class="timing">A / Espaço / toque • ' +
-      (n + 1) +
-      " de " +
-      total +
-      "</div>";
+      '</div><button id="pan">Aparar</button>';
     stage.append(node);
     let b = node.children[1],
       obj = node.firstChild;
@@ -177,18 +173,18 @@ function launch(im, id, span, n, total) {
       }
       b.className =
         left <= (opt.assist ? 154 : 110) ? "now" : left <= 300 ? "soon" : "";
-      b.style.setProperty(
-        "--p",
-        Math.min(1, Math.max(0, 1 - left / Math.min(690, span))) * 360 + "deg",
-      );
+      const windowMs = opt.assist ? 154 : 110;
+      b.style.setProperty("--p", Math.min(100, 100 * f) + "%");
+      b.style.setProperty("--gate", 100 * (1 - windowMs / Math.min(span, 690)) + "%");
+      obj.classList.toggle("glint", left <= windowMs);
       b.textContent =
         s.attempt != null
           ? s.ok
             ? "TIN!"
             : "Cedo!"
           : b.className === "now"
-            ? "AGORA"
-            : "Aparar";
+            ? "Agora!"
+            : total > 1 ? "Aparar " + (n+1) + "/" + total : "Aparar";
       if (left > 0) return requestAnimationFrame(animate);
       activeShot = null;
       node.remove();
@@ -293,7 +289,7 @@ function trainingUI() {
   return (
     '<div class="fill col training">' +
     pic("a0", "coach") +
-    '<div class="tag">Quando o aro fechar, aperte A, Espaço ou toque.</div>' +
+    '<div class="tag">No brilho dourado, aperte A, Espaço ou toque.</div>' +
     row(
       btn("Treinar aparo", "practiceParry(1)", "gold") +
         btn("Dupla", "practiceParry(2)") +
