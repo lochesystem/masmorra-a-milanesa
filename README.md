@@ -1,5 +1,11 @@
 # Masmorra à Milanesa · A última mesa
-## Campanha 0.2.6
+## Campanha 0.2.7
+
+Na abertura, um tomate invade o corredor e esbarra na placa. As animações respeitam a preferência de movimento reduzido.
+
+Nas cenas da história, as palavras aparecem com a cadência da fala. Toque no texto ou use Mostrar para completar a frase. Avançar passa à próxima fala. Auto espera pela leitura e para nas escolhas. Em Opções, Vozes ajusta os sons dos personagens separadamente da música e dos efeitos. As rubricas e os bilhetes ficam em silêncio.
+
+Para acrescentar um personagem, associe o nome usado no roteiro a um perfil em chatter.js. Cada perfil escolhe grupos de sílabas, altura, duração e filtro. O sorteio por frase é independente do gerador da masmorra.
 
 Nas telas de toque, segure o analógico para avançar ou recuar e mova para os lados para girar 90°. A caminhada contínua para antes de uma interação. Solte e avance de novo ou use o botão de ação. Para interagir com algo atrás de você, vire primeiro. Em Opções, alterne entre analógico automático, ligado e desligado. No automático, conectar um controle físico oculta o analógico.
 

@@ -44,6 +44,7 @@ const $ = (s) => document.querySelector(s),
     localStorage.milOpt || '{"music":55,"sfx":60,"slow":false,"auto":false}',
   ),
   campaignKey = "milanesa.campaign.v2";
+opt.voice ??= 65;
 let key = campaignKey;
 let g,
   cur = -1,
@@ -79,7 +80,10 @@ function music(i) {
     tracks[i].play().catch(() => {});
 }
 function unlock() {
-  if (!ac) ac = new AudioContext();
+  if (!ac) {
+    ac = new AudioContext();
+    loadVoice();
+  }
   if (ac.state == "suspended") ac.resume();
   started = true;
   music(cur < 0 ? 0 : cur);
@@ -218,6 +222,9 @@ function embers() {
   );
 }
 function home() {
+  hush();
+  reading = null;
+  autoRead = false;
   key = campaignKey;
   if (mode === "cooking") samples[4].pause();
   mode = "home";
@@ -230,6 +237,7 @@ function home() {
     '<main class="fill welcome"><div class="fill cover" style="background-image:url(' +
     asset("title.webp") +
     ')"></div>' +
+    menuStage() +
     embers() +
     '<nav><div class="row">' +
     (saved
@@ -247,6 +255,7 @@ function home() {
 }
 
 function pop(s) {
+  hush();
   if (mode === "cooking") samples[4].pause();
   if (!modal) returnFocus = controls()[idx];
   modal = s;
@@ -279,10 +288,10 @@ function settings() {
   pop(
     panel(
       "Opções",
-      ["music", "sfx"]
+      ["music", "sfx", "voice"]
         .map((k, i) =>
           row(
-            (i ? "Efeitos" : "Música") +
+            ["Música", "Efeitos", "Vozes"][i] +
               '<input type=range aria-label="' +
               k +
               '" value="' +
@@ -326,7 +335,7 @@ function toggle(n) {
   opt[k] = !opt[k];
   saveOpt();
   settings();
-  focusAt(n + 2);
+  focusAt(n + 3);
 }
 function resumeRun() {
   g = JSON.parse(localStorage[key]);
@@ -398,6 +407,10 @@ function go(m) {
 }
 function render() {
   const from = mode;
+  if (from === "story") {
+    hush();
+    reading = null;
+  }
   const previous =
     mode === g.mode ? controls()[idx]?.getAttribute("onclick") : null;
   mode = g.mode;
@@ -441,6 +454,7 @@ function render() {
     won: receipt,
     lost: receipt,
   }[mode]();
+  if (mode === "story") beginReading();
   if (mode === "battle" || mode === "meal") stageFight(from);
   syncThumb();
   restoreFocus(previous);
@@ -2582,23 +2596,24 @@ function loop(t) {
   last = t;
   poll(t);
   tickThumb(t);
-  if (
-    mode === "story" &&
-    autoRead &&
-    !modal &&
-    t > readUntil &&
-    script[g.seq][g.line][4] !== "choice"
-  )
-    advance();
+  if (mode === "story") readingTick(dt);
   if (mode === "shop") marketTick(t);
   tracks.forEach((a, i) => {
     let v =
-      i == cur && !document.hidden ? opt.music * 0.01 * (modal ? 0.3 : 1) : 0;
+      i == cur && !document.hidden
+        ? opt.music *
+          0.01 *
+          (modal
+            ? 0.3
+            : reading?.voice && (!reading.done || liveBites.size) && opt.voice
+              ? 0.55
+              : 1)
+        : 0;
     a.volume +=
       Math.sign(v - a.volume) * Math.min(Math.abs(v - a.volume), dt * 1.25);
     if (!a.volume && cur != i && !a.paused) a.pause();
   });
-  if (mode === "story" && mode === g.mode && document.hidden) autoRead = false;
+
   if (mode == "walk" && !modal) {
     view(t);
   }
@@ -2625,6 +2640,7 @@ function loop(t) {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    hush();
     tracks.forEach((a) => a.pause());
     if (!modal && mini) settings();
   } else music(cur);

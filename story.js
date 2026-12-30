@@ -285,8 +285,7 @@ const script = {
     ["scene3", "TRRRR…", "Uma casquinha de siri. Alho do lado, por favor."],
   ],
 };
-let autoRead = false,
-  readUntil = 0;
+let autoRead = false;
 function story(id, after) {
   g.seq = id;
   g.after = after;
@@ -331,7 +330,7 @@ function advance(skip = false) {
 function storyUI() {
   const [sceneId, who, line, portrait, flag] = script[g.seq][g.line],
     choice = flag === "choice";
-  readUntil = performance.now() + 1600 + line.length * 47;
+
   return (
     '<div class="fill narrative" style="background-image:url(' +
     asset((sceneId || "arena" + (region().chapter - 1)) + ".webp") +
@@ -342,15 +341,20 @@ function storyUI() {
       : "") +
     '<section class="words"><h2>' +
     who +
-    "</h2><div>" +
-    line +
+    '</h2><div class="phrase" aria-label="' +
+    line.replaceAll('"', "&quot;") +
+    '">' +
+    line
+      .split(/\s+/)
+      .map((w) => '<span aria-hidden="true">' + w + "</span>")
+      .join(" ") +
     "</div>" +
     row(
       choice
         ? btn("Prato lascado", "chooseMemory('prato')", "gold") +
             btn("Banquinho", "chooseMemory('banco')")
-        : btn("Avançar  ›", "advance()", "gold") +
-            btn(autoRead ? "Parar" : "Auto", "autoRead=!autoRead;render()") +
+        : btn("Mostrar ›", "finishReading()||advance()", "gold nextLine") +
+            btn(autoRead ? "Parar" : "Auto", "toggleAuto()", "autoRead") +
             btn("Histórico", "recap()", "dark") +
             btn("Pular", "advance(true)", "dark"),
     ) +

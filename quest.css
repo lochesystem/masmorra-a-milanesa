@@ -576,4 +576,217 @@
 .touchWalk .corner button.gold {
   min-width: 29cqh;
 }
-.touchWalk .padHint { display: none; }
+.touchWalk .padHint {
+  display: none;
+}
+.phrase span:not(.said) {
+  visibility: hidden;
+}
+.nextLine {
+  min-width: 21cqh;
+}
+.speaker {
+  transform-origin: 50% 94%;
+}
+.welcome .cover {
+  animation: none;
+}
+.playhouse {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+.marquee {
+  transform-origin: 476px 42px;
+  animation: swing 8s infinite ease-in-out;
+  filter: drop-shadow(0 4px 1px #210d20);
+}
+@keyframes swing {
+  0%,
+  100% {
+    transform: rotate(-0.55deg) scale(1.022);
+  }
+  21% {
+    transform: rotate(0.6deg) scale(1.022);
+  }
+  41% {
+    transform: rotate(-0.4deg) scale(1.022);
+  }
+  43.5% {
+    transform: translateY(-4px) rotate(0.8deg) scale(1.022);
+  }
+  48% {
+    transform: translateY(3px) rotate(-0.94deg) scale(1.022);
+  }
+  55% {
+    transform: rotate(0.75deg) scale(1.022);
+  }
+  65% {
+    transform: rotate(-0.45deg) scale(1.022);
+  }
+  83% {
+    transform: rotate(0.6deg) scale(1.022);
+  }
+}
+.firefly {
+  animation: flick 0.53s infinite alternate;
+  filter: drop-shadow(0 0 6px #ffb22a);
+}
+@keyframes flick {
+  0%,
+  66% {
+    transform: skewX(-8deg) scaleY(0.96);
+  }
+  30%,
+  100% {
+    transform: skewX(7deg) scaleY(1.21);
+  }
+}
+.twinkle {
+  opacity: 0;
+  animation: polish 5.7s infinite;
+  filter: drop-shadow(0 0 3px #ffbc2f);
+}
+@keyframes polish {
+  0%,
+  21%,
+  100% {
+    opacity: 0;
+    transform: rotate(0) scale(0.1);
+  }
+  10% {
+    opacity: 1;
+    transform: rotate(70deg) scale(1);
+  }
+  20% {
+    transform: rotate(140deg) scale(0.15);
+  }
+}
+.gleam {
+  animation: hone 5.7s infinite;
+}
+@keyframes hone {
+  0%,
+  47% {
+    transform: translateX(0);
+  }
+  55%,
+  100% {
+    transform: translateX(280px);
+  }
+}
+.runner {
+  animation: dashAcross 8s infinite linear;
+}
+@keyframes dashAcross {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translate(453px, 392px) scale(0.14);
+  }
+  14% {
+    opacity: 1;
+  }
+  27% {
+    transform: translate(546px, 406px) scale(0.79);
+  }
+  31% {
+    transform: translate(547px, 406px) scale(0.83);
+  }
+  42% {
+    transform: translate(475px, 410px) scale(0.95);
+  }
+  47%,
+  52% {
+    transform: translate(466px, 410px);
+  }
+  74% {
+    transform: translate(321px, 402px) scale(0.69);
+    opacity: 1;
+  }
+  79%,
+  100% {
+    transform: translate(305px, 402px) scale(0.35);
+    opacity: 0;
+  }
+}
+.leap {
+  animation: headBump 8s infinite;
+}
+@keyframes headBump {
+  0%,
+  35%,
+  54%,
+  100% {
+    transform: none;
+  }
+  37% {
+    transform: scale(1.1, 0.82);
+  }
+  41.9% {
+    transform: translateY(-39px) rotate(8deg);
+  }
+  42.4% {
+    transform: translateY(-38px) scale(1.16, 0.79);
+  }
+  47% {
+    transform: rotate(-15deg) scale(1.18, 0.76);
+  }
+  50% {
+    transform: translateY(-7px) rotate(8deg);
+  }
+}
+.tomato {
+  animation: scurry 0.24s ease-in-out infinite alternate;
+}
+@keyframes scurry {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: translateY(-4px) rotate(5deg);
+  }
+}
+.boot {
+  animation: stride 0.18s infinite alternate ease-in-out;
+  transform-origin: 0 -10px;
+}
+.rightBoot {
+  animation-delay: -0.18s;
+}
+@keyframes stride {
+  from {
+    transform: rotate(-38deg);
+  }
+  to {
+    transform: rotate(45deg);
+  }
+}
+.bonk {
+  animation: clangTitle 8s infinite;
+}
+@keyframes clangTitle {
+  0%,
+  41.6%,
+  46%,
+  100% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  42.5% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  45.9% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .playhouse {
+    display: none;
+  }
+}
