@@ -1429,3 +1429,14 @@
 .brigade .vacant span,.roundBadge{color:#ffe5a0;background:#201128ee;border:.25cqh solid #d7a05f;border-radius:1.3cqh;font-size:2.6cqh;padding:.5cqh 1.35cqh;line-height:1.1}
 .roundBadge{position:absolute;top:2.5cqh;left:53%;transform:translateX(-50%);pointer-events:none}
 .crewSpell{position:absolute;translate:-50% -50%;font:bold 7cqh A;text-shadow:0 .6cqh #371932,0 0 2cqh currentColor;-webkit-text-stroke:.24cqh #32152b}
+
+.words.letter {
+  background: repeating-linear-gradient(0deg, #ac633019 0 .22cqh, transparent .22cqh 5.5cqh),
+    linear-gradient(105deg, #ffedbc, #fff6d7 55%, #f4d395);
+  color: #492138;
+  border-color: #bd7d47;
+}
+.words.letter h2 {
+  color: #fff2ce;
+  background: #8b2941;
+}

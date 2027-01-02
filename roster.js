@@ -124,9 +124,15 @@ const bossTips = {
   13: "A primeira carta de ataque desfaz a guarda do Doutor.",
   17: "Quando ele preparar o golpe pesado, acerte três vezes para reduzir o dano.",
 };
-const bossId = (r = region()) => g.lineup?.[r.id] ?? r.boss + 6;
+const finalChef = 17;
+const visitingBosses = roster.filter(id => id !== finalChef);
+function bossId(r = region()) {
+  if (r.finale) return finalChef;
+  const id = g.lineup?.[r.id];
+  return visitingBosses.includes(id) ? id : r.boss + 6;
+}
 function drawBosses(route, seed) {
-  const key = "milanesa.bossCycle.1";
+  const key = "milanesa.bossCycle.2";
   const random = rng(seed ^ 0x6b847a5);
   let saved;
   try {
@@ -134,14 +140,18 @@ function drawBosses(route, seed) {
   } catch {}
   const valid = (a) =>
     Array.isArray(a) &&
-    a.every((id) => roster.includes(id)) &&
+    a.every((id) => visitingBosses.includes(id)) &&
     new Set(a).size === a.length;
   let bag =
-    valid(saved?.bag) && saved.bag.length % 3 === 0 ? saved.bag.slice() : [];
+    valid(saved?.bag) ? saved.bag.slice() : [];
   const prior = valid(saved?.last) ? saved.last : [];
   const result = {};
   for (const place of route.map(regionById).filter((r) => r.boss != null)) {
-    if (!bag.length) bag = roster.slice();
+    if (place.finale) {
+      result[place.id] = finalChef;
+      continue;
+    }
+    if (!bag.length) bag = visitingBosses.slice();
     const choices = bag.filter(
       (id) => !prior.includes(id) && !Object.values(result).includes(id),
     );
@@ -152,7 +162,7 @@ function drawBosses(route, seed) {
   }
   localStorage.setItem(
     key,
-    JSON.stringify({ bag, last: Object.values(result) }),
+    JSON.stringify({ bag, last: Object.values(result).filter(id => id !== finalChef) }),
   );
   return result;
 }
@@ -234,37 +244,19 @@ function registerGuests() {
       3900 + i * 275,
     ];
   }
-  for (const r of regions.filter((x) => x.boss != null)) {
-    for (const id of roster) {
-      if (id === r.boss + 6) continue;
+  for (const r of regions.filter(x => x.boss != null && !x.finale)) {
+    for (const id of visitingBosses) {
       const visitor = guests[id - 24];
-      const tag = r.id + "Post" + id;
-      const lines =
-        id === 9
-          ? [
-              "Cadê a licença pra abrir essa panela?",
-              "Tá debaixo da tampa. Quer conferir?",
-            ]
-          : id === 13
-            ? [
-                "Preciso de duas vias da sua receita.",
-                "Pode ser uma doce e uma salgada?",
-              ]
-            : id === 17
-              ? [
-                  "Só um instante. Essa salsa saiu do lugar.",
-                  "O senhor vai arrumar a salsa ou vai almoçar?",
-                ]
-              : [visitor.line, visitor.reply];
-      script[tag] = [
+      const lines = id === 9
+        ? ["Cadê a licença pra abrir essa panela?", "Tá debaixo da tampa. Quer conferir?"]
+        : id === 13
+          ? ["Preciso de duas vias da sua receita.", "Pode ser uma doce e uma salgada?"]
+          : [visitor.line, visitor.reply];
+      script[r.id + "Post" + id] = [
         ...script[r.id + "Post"],
         ["", names[id], lines[0], sprite(id)],
         ["", "Nica", lines[1], "nica4"],
       ];
     }
   }
-  script.salaoGuestVictory = [
-    ["", "Nica", "Pronto, Chef. Acabaram as desculpas. Pode sentar.", "nica0"],
-    ...script.salaoVictory.slice(0, 2),
-  ];
 }

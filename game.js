@@ -2398,6 +2398,7 @@ function book() {
         g.cooked +
         " pratos</p><div class=scroll>" +
         (mode === "battle" ? combatGuide : "") +
+        missionNote() +
         recipes
           .map(([n, k, f, a, d], i) =>
             i === 6

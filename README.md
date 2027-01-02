@@ -1,4 +1,9 @@
 # Masmorra à Milanesa · A última mesa
+
+## A última mesa · 0.4.5
+
+[História da campanha, com spoilers](HISTORIA.md) · O Caderno acompanha a missão de Nica. As fases 3 e 6 sorteiam dois guardiões diferentes entre onze. O Chef Mil-Folhas fica reservado à fase 9. Execute `node validate-story.cjs` para testar o sorteio, os diálogos e a migração.
+
 ## Ajudantes dos chefes · 0.3.3
 
 A Duquesa da Pressão recebe guarda de Gorgonzaldo e apoio de Malaguetão. Dom Cebolino reduz o próximo golpe da Nica enquanto Alcachop ataca ao lado do Doutor Carimbo. Coco César e Jerimuniz alternam defesa, ataque e enfraquecimento na luta contra o Chef Mil-Folhas.

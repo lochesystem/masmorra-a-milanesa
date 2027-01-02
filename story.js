@@ -1,295 +1,151 @@
 const script = {
   intro: [
-    [
-      "scene0",
-      "Fim do expediente",
-      "A chuva engrossa. Nica deixa a porta destrancada mais uma noite.",
-    ],
-    [
-      "scene0",
-      "Nica",
-      "A senhora podia pelo menos avisar que ia demorar, tia.",
-      "nica4",
-    ],
-    [
-      "scene0",
-      "Bilhete de Cida",
-      "Fui entregar umas verduras na Despensa Municipal. Já volto.",
-    ],
-    ["scene0", "Nica", "Até o feijão cansou de esperar.", "nica4"],
-    [
-      "scene1",
-      "TRRRR!",
-      "A impressora cospe uma comanda. O fio está fora da tomada.",
-    ],
-    ["scene1", "Comanda", "Uma casquinha de siri. Sem alho."],
-    ["scene1", "Correção da cozinha", "Capricha no alho."],
-    ["scene1", "Nica", "Ótimo. Vou mandar o alho do lado.", "nica2"],
-    [
-      "scene1",
-      "O elevador de marmitas",
-      "Um tomate embrulhado num bilhete. Nica reconhece a letra.",
-    ],
-    [
-      "scene1",
-      "Cida, por escrito",
-      "Nicota, tô bem. Não consigo sair daqui. Traz a frigideira de cabo curto.",
-    ],
-    [
-      "scene1",
-      "No verso",
-      "E vê se esse tomate tá bom. O homem já me devolveu uma caixa inteira.",
-    ],
-    ["scene1", "Nica", "Tá perfeito, tia.", "nica1"],
-    [
-      "scene2",
-      "Antes de descer",
-      "Nica prende a frigideira ao cinto. O que mais levar?",
-      null,
-      "choice",
-    ],
-    [
-      "scene2",
-      "Nica",
-      "A tia jura que nele a comida fica mais gostosa.",
-      "nica0",
-      "prato",
-    ],
-    [
-      "scene2",
-      "Nica",
-      "Do jeito que ela gosta de conversar, vou precisar.",
-      "nica4",
-      "banco",
-    ],
-    [
-      "scene2",
-      "CLANC!",
-      "A frigideira bate na parede do elevador. Nica se espreme de lado.",
-    ],
-    ["scene2", "Nica", "Ainda bem que ela pediu a de cabo curto."],
-    ["arena0", "Alhozé", "Foi ela que pediu pra caprichar!", "a0"],
-    ["arena0", "Sir Cascudo", "E de mim ela quer a casquinha!", "a1"],
-    ["arena0", "Nica", "Peraí, eu nem…", "nica2"],
-    ["arena0", "Cida, pelo tubo de pedidos", "Nicota! Vira o pulso!", "nica3"],
+    ["scene0", "Depois de fechar", "Nica já esquentou o feijão três vezes. Tia Cida saiu cedo pra entregar verduras e ainda não voltou."],
+    ["scene0", "TRRRR!", "A impressora solta uma comanda. Nica olha pra tomada. O fio continua na mão dela."],
+    ["scene0", "Comanda", "Uma casquinha de siri. Sem alho. Correção da cozinha: capricha no alho."],
+    ["scene0", "Nica", "Vou mandar o alho do lado. Ué… tem coisa escrita atrás."],
+    ["scene0", "Bilhete da tia Cida", "Nicota, tô presa na Feira da Madrugada. Desce pelo elevador de marmitas e vem me buscar."],
+    ["scene0", "Bilhete da tia Cida", "Traz a frigideira de cabo curto. Se o jantar vier pra cima de você, rebate. Beijo, tia."],
+    ["scene0", "Nica", "Se o jantar… o quê?"],
+    ["scene0", "Antes de descer", "Nica pega a frigideira. Cabe mais uma coisa no elevador. O que levar pra tia?", null, "choice"],
+    ["scene0", "Nica", "O prato lascado. A tia diz que até sobra de ontem fica boa nele.", null, "prato"],
+    ["scene0", "Nica", "O banquinho da cozinha. A tia deve estar de pé desde cedo.", null, "banco"],
+    ["scene2", "Despensa Municipal", "O elevador para. Uma placa aponta pra Feira da Madrugada. Alguém acaba de trancar a grade."],
+    ["arena0", "Alhozé", "Quem foi que pediu sem alho?", "a0"],
+    ["arena0", "Sir Cascudo", "E quem quer arrancar a minha casquinha?", "a1"],
+    ["arena0", "Nica", "Ah. Esse jantar.", "nica2"],
+    ["arena0", "Cida, pelo tubo de pedidos", "Nicota! Vira o pulso!", "seller3"],
   ],
   despensaPre: [
-    ["", "Sargento", "Preciso da autorização da responsável.", "rival0"],
-    ["", "Nica", "Minha responsável tá do outro lado.", "nica4"],
+    ["", "Nica", "Abre a grade, seu Sargento. Vim buscar a minha tia.", "nica4"],
+    ["", "Sargento", "Só com autorização da responsável.", "rival0"],
+    ["", "Nica", "A responsável tá trancada aí dentro!", "nica2"],
     ["", "Sargento", "Por isso a grade funciona tão bem.", "rival0"],
   ],
   despensaPost: [
-    [
-      "fair",
-      "Feira da Madrugada",
-      "Uma moeda gira sozinha. Nica salta o balcão e abraça a tia.",
-      "seller1",
-    ],
-    ["fair", "Nica", "Achei que nunca mais ia te ver.", "nica1"],
-    ["fair", "Cida", "Eu também, meu bem.", "seller0"],
-    ["fair", "Nica", "Pega suas coisas. A gente vai embora.", "nica0"],
-    ["fair", "Cida", "Quer ver uma coisa irritante?", "seller3"],
-    [
-      "fair",
-      "A porta da feira",
-      "Cida entra pela esquerda. Volta pela direita, atrás do balcão. Tenta de costas. Volta de costas.",
-    ],
+    ["fair", "Feira da Madrugada", "Nica pula o balcão. Por um bom tempo, as duas ficam ali, abraçadas.", "seller1"],
+    ["fair", "Nica", "Vamos pra casa, tia. Eu deixei a mesa posta.", "nica1"],
+    ["fair", "A porta da feira", "Cida atravessa a porta e reaparece atrás do balcão. Tenta de costas. Volta de costas."],
     ["fair", "Cida", "Já tentei até dentro de um saco de batata.", "seller5"],
     ["fair", "Nica", "E a batata?", "nica2"],
     ["fair", "Cida", "Foi embora.", "seller1"],
-    [
-      "fair",
-      "Cida",
-      "Aceitei fornecer os legumes do jantar. Quem trabalha aqui só sai quando o Chef toca o sino.",
-      "seller3",
-    ],
-    ["fair", "Nica", "Então eu vou falar com ele.", "nica0"],
-    ["fair", "Cida", "Se ele pedir pra você provar o molho, corre.", "seller2"],
+    ["fair", "Cida", "Quem trabalha no jantar fica preso até o Chef Mil-Folhas tocar o sino. Até quem só entregou verdura.", "seller3"],
+    ["fair", "Nica", "Então eu vou até o Salão fazer esse homem encerrar o jantar.", "nica0"],
+    ["fair", "Cida", "Segue os canos até as caldeiras. E olha nos desvios, tem fogão por lá.", "seller0"],
+    ["fair", "Cida", "Junta dois ingredientes das lutas e faz um prato pra viagem. De barriga vazia você não chega ao Salão.", "seller2"],
   ],
   salPost: [
-    ["", "Nica", "O caldo tá uma delícia. Por que voltou?", "nica4"],
-    ["", "Dona Salmoura", "Ele achou que faltava sal.", "rival1"],
-    ["", "Nica", "E essa outra tigela?", "nica2"],
-    ["", "Dona Salmoura", "Ele lembrou que tinha posto sal.", "rival1"],
+    ["", "Dona Salmoura", "O Chef devolveu o caldo. Faltava sal.", "rival1"],
+    ["", "Nica", "E essa outra panela?", "nica2"],
+    ["", "Dona Salmoura", "Ele lembrou que já tinha salgado. A gente refaz tudo até ele dar o jantar por pronto.", "rival1"],
+    ["", "Nica", "Tia, tô chegando nas caldeiras. Vou descobrir o que falta nesse jantar.", "nica4"],
   ],
   vaporPost: [
-    [
-      "",
-      "Duquesa da Pressão",
-      "Se eu desligar as caldeiras, o jantar esfria!",
-      "rival3",
-    ],
-    ["", "Nica", "Já tentou servir enquanto tá quente?", "nica4"],
+    ["", "Capitão Chaleira", "Pelo visor da caldeira dá pra ver a mesa do Chef. Mas tem gente de guarda.", "rival2"],
   ],
   vaporVictory: [
-    [
-      "",
-      "Pelo tubo de vapor",
-      "O Chef levanta a mão para tocar o sino. Uma folha de salsa cai torta. Ele recomeça a montagem.",
-      "rival11",
-    ],
-    ["", "Nica", "Ah. Então é isso que a gente tá enfrentando.", "nica2"],
+    ["", "Pelo visor", "Mil-Folhas estica a mão pro sino. Uma folha de salsa escorrega. Ele manda recolher todos os pratos."],
+    ["", "Nica", "Por causa de uma folhinha? Desse jeito a gente vai morar aqui.", "nica2"],
+    ["", "Cida, pelo tubo", "E ele ainda tá em jejum. A marmita dele voltou pros Frios de novo.", "seller3"],
+    ["", "Nica", "Vou buscar. Quero ver se ele devolve a própria comida.", "nica4"],
   ],
   geloPost: [
-    [
-      "",
-      "CRASH!",
-      "O Patinador bate num armário de gelo. Cai uma marmita com a etiqueta “Almoço do Chef”.",
-      "rival4",
-    ],
-    ["", "Nica", "Quando é que ele almoça?", "nica4"],
-    ["", "Patinador", "Depois do serviço.", "rival4"],
-    ["", "Nica", "Pela grossura desse gelo… vou levar comigo.", "nica1"],
+    ["", "Câmara dos Frios", "O Patinador esbarra num armário. Uma marmita desliza pelo gelo até os pés de Nica.", "rival4"],
+    ["", "Na tampa", "Almoço do Chef. Devolver fechada ao Cartório do Quilo."],
+    ["", "Nica", "Tem um recado amarrado aqui. Dentro de um vidro?", "nica2"],
+    ["", "Cida, pelo tubo", "Leva pro Maestro no Conservatório. Ele guarda até soluço em conserva.", "seller0"],
   ],
   vidroPost: [
-    [
-      "",
-      "Conservatório de Conservas",
-      "O Maestro guarda sons em vidros. Um deles se abre.",
-      "rival5",
-    ],
-    [
-      "",
-      "Chef, na gravação",
-      "Minha mãe fazia bolinho de arroz. Eu roubava o mais queimadinho enquanto ela fritava o resto.",
-    ],
-    ["", "Nica", "Tia, ainda tem farinha aí?", "nica0"],
-    ["", "Cida, pelo tubo", "Pra vender ou pra família?", "seller3"],
-    ["", "Nica", "Faz diferença?", "nica4"],
-    ["", "Cida", "Pra família eu peneiro.", "seller0"],
+    ["", "Maestro Picles", "Chega o ouvido pertinho. Essa é das antigas.", "rival5"],
+    ["", "Chef, na gravação", "Minha mãe fazia bolinho com o arroz de ontem. Eu roubava o mais queimadinho enquanto ela fritava o resto."],
+    ["", "Nica", "Tia, e se eu fizer esses bolinhos pra ele? Uma comida que ele já gosta do jeito que sai da panela.", "nica0"],
+    ["", "Cida, pelo tubo", "Então vai lá no Cartório liberar essa marmita. Vamos ver o que tem dentro.", "seller1"],
   ],
   cartorioPost: [
-    [
-      "",
-      "Doutor Carimbo",
-      "Só entra quem tiver um pedido em aberto.",
-      "rival7",
-    ],
-    ["", "Nica", "E o almoço do Chef?", "nica4"],
-    [
-      "",
-      "PÁ! PÁ! PÁ!",
-      "Nica apresenta a marmita congelada. Os carimbos entram em conflito.",
-      "rival7",
-    ],
+    ["", "Fiscal Balança", "A marmita tá liberada. Agora, pra abrir a tampa, é com a chefia do turno.", "rival6"],
   ],
   cartorioVictory: [
-    ["", "Cida", "E você, Nicota? Já comeu?", "seller2"],
-    ["", "Nica", "Trouxe até o prato.", "nica0", "prato"],
-    ["", "Cida", "Perguntei se comeu.", "seller5", "prato"],
-    ["", "Nica", "Ainda nem abri o banquinho.", "nica4", "banco"],
-    ["", "Cida", "Foi o que eu pensei.", "seller5", "banco"],
-    ["", "Marmita descongelada", "Arroz de ontem. Nica sorri.", "nica5"],
+    ["", "Dentro da marmita", "Arroz de ontem. A colher ainda está embrulhada no guardanapo."],
+    ["", "Nica", "Já temos o arroz. Vou atrás de farinha de rosca nos Fornos.", "nica0"],
+    ["", "Cida, pelo tubo", "Deixa o molho comigo. E guarda esse arroz separado da sua comida de viagem.", "seller3"],
   ],
   fornoPost: [
-    [
-      "",
-      "CROC!",
-      "O Cavaleiro perde o elmo. Migalhas de pão caem no prato de Nica.",
-      "rival8",
-    ],
-    ["", "Nica", "Arroz de ontem, farinha de rosca…", "nica4"],
-    ["", "Cida", "E o tomate que te mandei?", "seller0"],
-    ["", "Nica", "Virou molho.", "nica1"],
-    ["", "Cida", "Menos trabalho.", "seller4"],
+    ["", "Cavaleiro Crostão", "Pão dormido? A ordem é jogar fora tudo que sobrou de ontem.", "rival8"],
+    ["", "Nica", "Na nossa cozinha isso aqui se chama farinha de rosca.", "nica4"],
+    ["", "Nos Fornos", "Nica rala o pão. Pelo tubo chega um potinho de molho da tia, ainda quente."],
+    ["", "Nica", "Vou fritar um de prova e mandar pela Galeria. O resto eu guardo pro Salão.", "nica0"],
   ],
   galeriaPost: [
-    [
-      "",
-      "A tentativa",
-      "Nica manda um bolinho pela janela. Volta coberto de espuma, legumes e uma flor de rabanete.",
-    ],
-    ["", "Nica", "Ele nem deu uma mordida.", "nica2"],
-    [
-      "",
-      "Cida",
-      "O que passou pela janela, ele acha que é pra terminar.",
-      "seller5",
-    ],
-    ["", "Nica", "Vou entregar na mão dele.", "nica3"],
+    ["", "Madame Campânula", "Devolução do Salão. O Chef pediu que todos os bolinhos fossem do mesmo tamanho.", "rival9"],
+    ["", "Nica", "Mas eu só mandei um.", "nica2"],
+    ["", "Na bandeja", "O bolinho voltou inteiro. Em volta dele, doze folhinhas de salsa em círculo."],
+    ["", "Nica", "Ele nem provou, tia. Vou servir na mão dele.", "nica4"],
   ],
   salaoPre: [
-    ["", "Mordomo Réchaud", "Mesa em nome de quem?", "rival10"],
-    ["", "Nica", "Do cozinheiro.", "nica0"],
-    [
-      "",
-      "Livro de reservas",
-      "O mordomo chega à contracapa. Pega um lápis e acrescenta uma linha.",
-      "rival10",
-    ],
+    ["", "Mordomo Réchaud", "A cozinha está fechada para visitas.", "rival10"],
+    ["", "Nica", "Então avisa que chegou o almoço.", "nica4"],
   ],
   salaoPost: [
-    ["", "Nica", "Chef, trouxe seu almoço.", "nica0"],
-    ["", "Chef Mil-Folhas", "Deixa aí. Eu já vou.", "rival11"],
-    ["", "Nica", "Faz tempo que o senhor tá dizendo isso?", "nica4"],
-    ["", "Chef Mil-Folhas", "Falta só acertar uma coisinha!", "rival11"],
+    ["", "Nica", "Chef, minha tia tá presa na feira. Toca o sino e vem comer.", "nica0"],
+    ["", "Chef Mil-Folhas", "Já vou. Só falta acertar uma coisinha.", "rival11"],
+    ["", "No Salão", "A concha treme na mão dele. Atrás de cada porta, alguém espera."],
+    ["", "Chef Mil-Folhas", "Se eu tocar o sino, acabou. E se alguém não gostar?", "rival11"],
+    ["", "Nica", "Lá em casa, se falta sal, a gente passa o saleiro. Senta um pouquinho.", "nica1"],
+    ["", "Chef Mil-Folhas", "Só mais uma vez! Todo mundo de volta pra cozinha!", "rival11"],
   ],
   salaoVictory: [
-    ["", "Chef Mil-Folhas", "E se eu servir e alguém não gostar?", "rival11"],
-    [
-      "",
-      "Nica",
-      "Aí a gente pergunta o que a pessoa quer. Já tentou?",
-      "nica4",
-    ],
-    [
-      "",
-      "TIN…",
-      "Nica apara a concha com a frigideira. O Chef olha para a mão vazia.",
-      "nica3",
-    ],
+    ["", "CLANG!", "A concha cai no chão. Pela primeira vez na noite, o Chef ouve a própria barriga roncar."],
+    ["", "Chef Mil-Folhas", "Eu acho que pulei o almoço.", "rival11"],
+    ["", "Nica", "Eu guardei o seu. Hoje quem cozinha sou eu.", "nica0"],
   ],
   finale: [
-    ["kitchen", "Chef Mil-Folhas", "Cuidado com o dedo.", "rival11", "prato"],
-    [
-      "kitchen",
-      "O prato lascado",
-      "O Chef vira a lasca para o próprio lado.",
-      "nica0",
-      "prato",
-    ],
-    [
-      "kitchen",
-      "O banquinho",
-      "Nica abre o banquinho. O Chef senta devagar.",
-      "nica0",
-      "banco",
-    ],
-    [
-      "kitchen",
-      "Chef Mil-Folhas",
-      "Eu tinha esquecido como era bom fazer isso.",
-      "rival11",
-      "banco",
-    ],
-    ["kitchen", "Chef Mil-Folhas", "Tem alho?", "rival11"],
-    ["kitchen", "Nica", "Do lado.", "nica5"],
-    [
-      "kitchen",
-      "Croc.",
-      "Ele procura o saleiro por hábito. Para. Pega outro bolinho.",
-    ],
+    ["kitchen", "Nica", "Cuidado com a lasquinha. É o prato preferido da minha tia.", "nica1", "prato"],
+    ["kitchen", "À mesa", "Mil-Folhas vira a lasca pro lado dele e deixa espaço pra Nica.", null, "prato"],
+    ["kitchen", "Nica", "Pode sentar. Minha tia me ensinou a descascar batata nesse banquinho.", "nica1", "banco"],
+    ["kitchen", "À mesa", "Mil-Folhas se senta. Os joelhos ficam quase na altura das orelhas.", null, "banco"],
+    ["kitchen", "Chef Mil-Folhas", "Esse aqui queimou na pontinha. Posso ficar com ele?", "rival11"],
+    ["kitchen", "Nica", "Separei de propósito.", "nica0"],
+    ["kitchen", "Croc.", "Ele estende a mão pro saleiro. Para no meio do caminho e pega outro bolinho."],
     ["arena8", "Chef Mil-Folhas", "Tá bom assim.", "rival11"],
-    [
-      "fair",
-      "DIIIIIM!",
-      "O sino toca. Cida atravessa a porta. O balcão fica vazio.",
-    ],
+    ["fair", "DIIIIIM!", "Mil-Folhas toca o sino. A equipe larga os aventais. Cida atravessa a porta e olha pra trás. O balcão ficou vazio."],
     ["fair", "Cida", "NICOTA! DEU CERTO!", "seller4"],
-    [
-      "scene3",
-      "Amanhecer",
-      "A impressora chia. Nica se levanta. Cida puxa a cadeira da sobrinha de volta.",
-    ],
+    ["scene3", "De volta ao restaurante", "O feijão esquenta pela quarta vez. A impressora chia. Cida puxa a cadeira da sobrinha pra perto."],
     ["scene3", "Cida", "Primeiro a gente come."],
     ["scene3", "TRRRR…", "Uma casquinha de siri. Alho do lado, por favor."],
   ],
 };
+
+// Notes follow story milestones, including skipped scenes and returns to the map.
+const journal = [
+  "A tia pediu ajuda. Ache a chave de cobre e passe pela grade até a Feira da Madrugada.",
+  "A tia só sai quando Mil-Folhas tocar o sino. Abra o dreno e siga os canos até as caldeiras.",
+  "Abra as válvulas e passe pela guarda pra descobrir por que o Chef não encerra o jantar.",
+  "O Chef devolve até a própria comida. Ligue os aquecedores e procure a marmita dele.",
+  "A marmita veio com um recado em conserva. Toque os sinos pra chegar ao Maestro.",
+  "O Chef adorava os bolinhos da mãe. Consiga os carimbos pra abrir a marmita.",
+  "Arroz reservado. Atravesse a ponte e procure pão pra fazer farinha de rosca.",
+  "Arroz, farinha e molho reservados. Alinhe os espelhos pra mandar um bolinho de prova.",
+  "O bolinho voltou inteiro. Consiga o passe e sirva o Chef em pessoa pra libertar a tia.",
+  "Frite os bolinhos e sirva o Chef. Só ele pode tocar o sino e libertar a tia.",
+];
+function missionNote() {
+  if (lesson || g.order || !g.region) return "";
+  const r = region();
+  const passed = r.boss == null ? g.cleared : g.bossBeaten;
+  const note = g.cleared && !passed
+    ? "Vença " + names[bossId(r)] + " para " + ({
+        vapor: "olhar pelo visor da caldeira.",
+        cartorio: "abrir a marmita do Chef.",
+        salao: "fazer o Chef parar e provar seu bolinho.",
+      })[r.id]
+    : journal[r.chapter - 1 + Number(passed)];
+  return note ? "<p><b>Trazer a tia Cida pra casa</b><br>" + note + "</p>" : "";
+}
 let autoRead = false;
 function story(id, after) {
   g.seq = id;
   g.after = after;
-  g.line = 0;
+  g.line = id === "finale" ? Math.max(0, script.finale.findIndex(row => row[4] === g.memory)) : 0;
   if (!script[id]) return storyDone();
   go("story");
 }
@@ -339,7 +195,7 @@ function storyUI() {
     (portrait && !["scene0", "scene2", "scene3"].includes(sceneId)
       ? pic(portrait, "speaker")
       : "") +
-    '<section class="words"><h2>' +
+    (who === "Bilhete da tia Cida" ? '<section class="words letter"><h2>' : '<section class="words"><h2>') +
     who +
     '</h2><div class="phrase" aria-label="' +
     line.replaceAll('"', "&quot;") +

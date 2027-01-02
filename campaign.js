@@ -37,6 +37,7 @@ const clearedKey = "milanesa.completed";
 function campaignStart(order) {
   Object.assign(g, {
     version: 2,
+    storyRevision: 2,
     worldSeed: g.seed,
     parries: 0,
     returns: 0,
@@ -161,12 +162,12 @@ function afterFight() {
     story(
       r.id +
         "Post" +
-        (r.boss != null && bossId(r) !== r.boss + 6 ? bossId(r) : ""),
+        (r.boss != null && !r.finale ? bossId(r) : ""),
       r.boss != null ? "camp" : r === regions[0] ? "fair" : "exit",
     );
   } else if (g.encounter === "boss")
     story(
-      r.finale && bossId(r) !== 17 ? "salaoGuestVictory" : r.id + "Victory",
+      r.id + "Victory",
       r.finale ? "fry" : "exit",
     );
   else explore();
@@ -234,7 +235,37 @@ function collectCopper() {
   );
   note.setAttribute("role", "status");
 }
+function migrateStory() {
+  if (g.storyRevision === 2 || g.order) return;
+  const r = region();
+  // Keep legal draws and completed fights. A changed live duel resumes at its rest save.
+  if (["meal", "battle"].includes(g.mode) && g.encounter === "boss" &&
+      (g.crew?.id ?? g.en.find(e => e.leader)?.id ?? g.en[0].id) !== bossId(r)) {
+    const rest = JSON.parse(localStorage[key + "rest"] || "null");
+    if (rest?.worldSeed === g.worldSeed && rest?.region === r.id && rest.mode === "camp")
+      g = rest;
+    else {
+      g.mode = "camp";
+      g.atRest = true;
+    }
+  }
+  if (g.lineup) {
+    for (const stage of regions.filter(x => x.boss != null && !x.finale))
+      if (!visitingBosses.includes(g.lineup[stage.id]))
+        g.lineup[stage.id] = visitingBosses.find(id => !Object.values(g.lineup).includes(id));
+    g.lineup.salao = finalChef;
+  }
+  if (g.mode === "story") {
+    if (g.seq === "salaoGuestVictory") g.seq = "salaoVictory";
+    if (r.boss != null && g.seq.startsWith(r.id + "Post"))
+      g.seq = r.id + "Post" + (r.finale ? "" : bossId(r));
+    g.line = ["intro", "finale"].includes(g.seq) && g.memory
+      ? Math.max(0, script[g.seq].findIndex(row => row[4] === g.memory)) : 0;
+  }
+  g.storyRevision = 2;
+}
 function restoreWalk() {
+  migrateStory();
   if (
     g.region === "despensa" &&
     tile(g.x, g.y) === "K" &&
