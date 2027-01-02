@@ -57,7 +57,7 @@ function enterRegion(r) {
   const m = lesson ? lessonMap() : dungeon(r, g.worldSeed);
   Object.assign(g, {
     region: r.id,
-    map: m, opened:0, treasure:null, prizeGuard:false,
+    map: m, packed:false, opened:0, treasure:null, prizeGuard:false,
     x: 1,
     y: m.w - 2,
     d: m.rows[m.w - 3][1] === "#" ? 1 : 0,
@@ -83,6 +83,7 @@ function enterRegion(r) {
     markSeen();
     return go("walk");
   }
+  applyTalents();
   markSeen();
   if (g.order && !g.progress.length) go("orderIntro");
   else if (!g.order && r === regions[0]) story("intro", "training");
@@ -94,6 +95,7 @@ function checkpoint(slot) {
 }
 function retry(slot) {
   g = JSON.parse(localStorage[key + slot]);
+  applyTalents();
   restoreWalk();
 }
 function onward() {
@@ -123,7 +125,7 @@ function boss() {
 function camp() {
   g.atRest = true;
   g.hp = Math.min(48, g.hp + 12);
-  g.cooks = 2;
+  g.cooks = talent(3) ? 3 : 2;
   g.last = true;
   g.picks = [];
   go("camp");
@@ -211,6 +213,35 @@ function markSeen() {
     if (labels[c]) g.discovered[k] = 1;
     if (c === "#" || c === "G") break;
   }
+}
+function explorationHint(c,k) {
+  if (c==="G") return taskHint();
+  if (c==="K" && !g.done[k]) return region().goal+" à frente";
+  if (!g.done[k] && "ACD".includes(c)) return "Inimigos à frente";
+  if (g.keys>=region().need) return "♜ Portão · "+region().title;
+  if (g.discovered[g.map.end]) return "◆ "+region().goal+" · "+g.keys+"/"+region().need;
+  return "Explore os corredores · Abra o mapa para se orientar";
+}
+function objectiveLog() {
+  if (lesson || g.order) return "";
+  const r=region(), gate=g.discovered?.[g.map.end], ready=g.keys>=r.need;
+  const goals=["Encontre a tia Cida na feira","Siga os canos até as caldeiras","Descubra por que o jantar continua","Procure a marmita do Chef","Investigue o recado em conserva","Abra a marmita do Chef","Procure pão para a farinha","Envie um bolinho de prova","Leve o bolinho até o Chef"];
+  const tasks=["Encontre a chave de cobre","Abra o dreno","Abra as válvulas","Ligue os aquecedores","Toque os sinos","Consiga os carimbos","Resfrie a ponte de ferro","Alinhe os espelhos","Obtenha o passe de serviço"];
+  const i=r.chapter-1;
+  let prior="", current=goals[i];
+  if (g.cleared) {
+    prior="✓ "+cast[r.elite];
+    current=taskHint();
+  } else if (ready) {
+    prior="✓ "+r.goal;
+    const [dx,dy]=dirs[g.d];
+    current=tile(g.x+dx,g.y+dy)==="G" ? "Enfrente "+cast[r.elite] :
+      gate ? "Volte ao portão" : "Encontre o portão";
+  } else if (gate || g.keys || g.map.rows.some((row,y)=>[...row].some((c,x)=>c==="K" && g.discovered[y*width()+x]))) {
+    prior=gate ? "Portão trancado" : goals[i];
+    current=tasks[i]+(r.need>1 ? " · "+g.keys+"/"+r.need : "");
+  }
+  return '<aside class="questLog" role="status"><b>◆ OBJETIVO</b>'+(prior?"<small>"+prior+"</small>":"")+current+"</aside>";
 }
 function taskHint() {
   if (g.cleared) return "Volte ao portão para descer";
@@ -379,7 +410,7 @@ function walk() {
     seam = isSeam(k),trap = c === "T" && !g.done[k];
   return (
     (seam ? seamArt():"")+ hands() +
-    hud() +
+    hud() + objectiveLog() +
     '<div class="navigator"><button onclick="atlas()">' +
     mapUI() +
     '</button><div class="tag">' +
@@ -391,7 +422,7 @@ function walk() {
     '</div><div class="corner col" style="width:100%"><div class=tag>' +
     (seam ? "Nica · Sinto um cheiro de especiarias…" : trap
       ? 'Espere para alternar o perigo<span class="padHint"> · Y</span>'
-      : !lesson && "BJORU".includes(c) && !g.done[k] ? treasureHint(c) : taskHint()) +
+      : !lesson && "BJORU".includes(c) && !g.done[k] ? treasureHint(c) : lesson || g.order ? taskHint() : explorationHint(c,k)) +
     "</div>" +
     row(
       btn("↶", "step(-1)", "big") +
@@ -415,6 +446,14 @@ function landed(approach=false) {
   let unsafe = danger(k);
   g.pulse++;
   if (c === "G") return atGate();
+  if (!g.done[k] && g.map.ambushes?.includes(k)) {
+    g.done[k] = 1;
+    g.encounter = "regular";
+    cue(1);
+    meet(squad("C",k));
+    toast("Emboscada! Eles saíram das sombras.");
+    return;
+  }
   if (g.done[k] || !labels[c]) return explore();
   if ("BJORU".includes(c)) return visitCache(c,false,approach);
   if (c === "K" && g.region === "despensa") return collectCopper();
@@ -442,7 +481,7 @@ function landed(approach=false) {
       } else toast("Passou ilesa!");
       break;
     case "F":
-      g.cooks = 2;
+      g.cooks = talent(3) ? 3 : 2;
       g.last = true;
       g.picks = [];
       return go("stove");

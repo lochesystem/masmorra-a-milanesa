@@ -21,7 +21,11 @@ for (let f of regions) {
       }
     let reachable = q.map((i) => a[i]).join("");
     assert.equal(reachable.split("K").length - 1, f.need);
-    for(const c of "BJOUR")assert.ok(reachable.includes(c),f.id+" seed "+s+" missing "+c);
+    for(const c of "BUR")assert.ok(reachable.includes(c),f.id+" seed "+s+" missing "+c);
+    assert.ok((a.match(/[JO]/g)||[]).length<=1);
+    const amb = dungeon(f,s).ambushes;
+    assert.equal(amb.length,2+f.act);
+    assert.ok(amb.every(i=>seen.has(i)&&a[i]==="."));
     assert.ok(dungeon(f,s).seams.every(i=>a[i]==="#"));
     assert.ok(
       reachable.includes("F") && [1, -1, w, -w].some((d) => seen.has(end + d)),

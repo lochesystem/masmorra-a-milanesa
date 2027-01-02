@@ -52,7 +52,7 @@ function rng(s) {
   };
 }
 function dungeon(region, seed) {
-  const w = 15 + Math.min(region.act, 2) * 4,
+  const w = 19 + Math.min(region.act, 2) * 4,
     r = rng(seed ^ Math.imul(region.chapter, 317723)),
     pick = (a) => a[Math.floor(r() * a.length)];
   const grid = Array(w * w).fill("#"),
@@ -153,17 +153,32 @@ function dungeon(region, seed) {
   }
   // Give side paths priority. Keep the gate, devices and critical path intact.
   const ends = other.filter(i => grid[i] === "." && adj(i).length === 1);
-  for (const code of ["J","O","R","B","B","U"]) {
+  const roll = r();
+  const special = roll < .08 ? ["O"] : roll < .38 ? ["J"] : [];
+  for (const code of [...special,"R","B","B","B","U"]) {
     const candidates = ends.filter(i=>grid[i]===".");
     const side = other.filter(i=>grid[i]===".");
     const i=pick(candidates.length ? candidates : side.length ? side : free());
     if (i != null) grid[i]=code;
+  }
+  // Concealed encounters are plain corridors until the player steps inside.
+  const candidates = free().filter(i => dist[i] >= 7 && adj(i).length >= 2 &&
+    adj(i).every(k => grid[k] === "."));
+  const ambushes = [];
+  for (let n=0; n<2+region.act && candidates.length; n++) {
+    const k = pick(candidates);
+    ambushes.push(k);
+    for (let j=candidates.length-1; j>=0; j--) {
+      const i=candidates[j];
+      if (Math.abs(i%w-k%w)+Math.abs(Math.floor(i/w)-Math.floor(k/w))<6) candidates.splice(j,1);
+    }
   }
   for (let i of empty()) if (adj(i).length === 1) grid[i] = "+";
   grid[start] = ".";
   const seams=walls.filter(i=>grid[i]==="#" && adj(i).length>=2 && !adj(i).includes(end))
     .sort((a,b)=>Math.abs(dist[adj(b)[0]]-dist[adj(b)[1]])-Math.abs(dist[adj(a)[0]]-dist[adj(a)[1]]));
   return {
+    ambushes,
     seams:seams.slice(0,2),
     w,
     start,
@@ -171,7 +186,7 @@ function dungeon(region, seed) {
     rows: Array.from({ length: w }, (_, y) =>
       grid.slice(w * y, w * y + w).join(""),
     ),
-    version: 1,
+    version: 2,
   };
 }
 if (typeof module !== "undefined") module.exports = { regions, dungeon };

@@ -138,7 +138,10 @@ function missionNote() {
         cartorio: "abrir a marmita do Chef.",
         salao: "fazer o Chef parar e provar seu bolinho.",
       })[r.id]
-    : journal[r.chapter - 1 + Number(passed)];
+    : r.chapter===1 && !passed
+      ? g.keys ? "Leve a chave de cobre até a grade da feira." :
+        g.discovered?.[g.map.end] ? journal[0] : "Encontre a tia Cida na Feira da Madrugada."
+      : journal[r.chapter - 1 + Number(passed)];
   return note ? "<p><b>Trazer a tia Cida pra casa</b><br>" + note + "</p>" : "";
 }
 let autoRead = false;

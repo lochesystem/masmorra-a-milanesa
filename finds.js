@@ -185,7 +185,7 @@ function treasureHint(c) {
   return {
     J: "Escolha uma frigideira ou provisões",
     O: "Guardião opcional · prêmio real",
-    B: "Provisões ou carta rara",
+    B: "Provisões · pequena chance de carta rara",
     U: "Escolha um utensílio passivo",
     R: "Pausa segura · cura ou moedas",
   }[c];
@@ -228,7 +228,7 @@ function visitCache(c, won = false, approach = false) {
       : c === "U"
         ? [["charm", ch], ["charm", pick(fresh.filter((i) => i !== ch))], coins]
         : c === "B"
-          ? [pick([coins, food, ["heal", 6]]), ["card", cardId]]
+          ? [pick([coins, ["heal", 6]]), r() < .08 ? ["card", cardId] : food]
           : [["pan", id], ["pan", second], c === "O" ? ["card", cardId] : food];
   offers = offers.filter((a) => a[1] != null && (a[0] !== "heal" || g.hp < 48));
   if (offers.length === 1) offers.push(offers[0][0] === "money" ? food : coins);

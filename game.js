@@ -269,6 +269,8 @@ function home() {
     (localStorage[clearedKey]
       ? btn("Encomendas", "orderBoard()", "dark")
       : "") +
+    btn("Talentos","skillTree()","dark") +
+    portalButton() +
     btn("Opções", "settings()", "dark") +
     btn("Como jogar", "help()", "dark") +
     "</div></nav></main>";
@@ -800,7 +802,11 @@ function turn(n = 0) {
   }
   if (hasEffect(g, "shock")) g.energy--;
   draw(5 + n);
-  if(g.turn===1) firstGear();
+  if (g.turn===1) {
+    firstGear();
+    if (talent(0)) g.guard+=2;
+    if (talent(5)) draw(1);
+  }
   panTurn();
   releaseCards();
   emergencyGuard();
@@ -1170,7 +1176,8 @@ function win() {
   cleanse();
   g.crew = null;
   g.bag.push(...g.drops);
-  g.gold += 5 + (hasCharm(3)?3:0);
+  g.gold += 5 + (hasCharm(3)?3:0) + (talent(4)?2:0);
+  if (talent(1)) g.hp=Math.min(48,g.hp+2);
   if (g.boss) return afterFight();
   g.offers = shuffle(cards.map((_, i) => i).slice(5, 28)).slice(0, 3);
   sound(540, 0.5, 1050);
@@ -1179,7 +1186,7 @@ function win() {
 function loot() {
   return panel(
     "Pedido atendido!",
-    row(g.drops.map(part).join(" ") + " · +" + (hasCharm(3) ? 8 : 5) + " moedas") +
+    row(g.drops.map(part).join(" ") + " · +" + ((hasCharm(3) ? 8 : 5)+(talent(4)?2:0)) + " moedas") +
       "<h2>Escolha uma carta</h2>" +
       row(g.offers.map((i) => card(i, "reward(" + i + ")")).join("")) +
       btn("Pular", "reward(-1)", "dark"),
@@ -2439,6 +2446,8 @@ function book() {
   );
 }
 function finish(ok) {
+  if (!ok) recordLoss();
+  else if (!lesson && !g.order) localStorage.removeItem(portalKey);
   if (ok) {
     localStorage[clearedKey] = JSON.stringify({
       progress: g.progress,
@@ -2456,7 +2465,8 @@ function receipt() {
   return panel(
     won ? "Primeiro a gente come." : "O jantar continua…",
     journey("receipt") +
-      pic(won ? "nica5" : "nica1", "", "height:23cqh") +
+      pic(won ? "nica5" : "nica1", "", "height:16cqh") +
+      (!won && !g.order ? row((g.earned ? "+1 ponto de talento " : "") + btn("Talentos","skillTree()","dark") + portalButton()) : "") +
       "<h2>" +
       region().title +
       " · " +

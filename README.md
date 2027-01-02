@@ -1,5 +1,13 @@
 # Masmorra à Milanesa · A última mesa
 
+## Talentos da Cida · 0.5.0
+
+Na campanha, a primeira derrota de cada fase por expedição rende um ponto para a árvore de talentos. As compras ficam neste navegador e entram em vigor ao reiniciar um andar ou iniciar outra expedição. A partir da segunda fase, a derrota também guarda uma cópia do início do andar no portal do menu. O portal é substituído na próxima derrota a partir da fase 2 e fechado ao vencer a campanha.
+
+Novos mapas usam grades de 19, 23 e 27 casas de lado, com 2, 3 e 4 emboscadas ocultas por ato. Cada andar sorteia no máximo um baú especial (30% de maré, 8% vigiado). Baús comuns têm 8% de chance de oferecer carta rara. O painel de exploração reage à descoberta do portão e dos mecanismos. Mapas salvos mantêm sua geometria até o próximo andar.
+
+Execute `node validate.cjs` para verificar a geração de 9.000 labirintos.
+
 ## A última mesa · 0.4.5
 
 [História da campanha, com spoilers](HISTORIA.md) · O Caderno acompanha a missão de Nica. As fases 3 e 6 sorteiam dois guardiões diferentes entre onze. O Chef Mil-Folhas fica reservado à fase 9. Execute `node validate-story.cjs` para testar o sorteio, os diálogos e a migração.
